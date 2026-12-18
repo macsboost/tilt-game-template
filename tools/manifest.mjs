@@ -58,6 +58,9 @@ export const LAYOUTS = ['stick', 'rotary', 'twin', 'trackball', 'spinner', 'whee
 export const PARTS = ['stick', 'rotary', 'trackball', 'spinner', 'wheel', 'yoke', 'gun', 'button']
 // Who a game is suitable for. Shown on its card, and used to filter the hall.
 export const RATINGS = ['everyone', 'teen', 'mature']
+// What a game may sell for Tilt Tokens. Reserved: the arcade checks the list and sells nothing yet.
+export const ITEM_KINDS = ['cosmetic', 'content', 'consumable']
+export const STORE = { items: 200, price: 100000, count: 1000 }
 
 function check(pass, message) { if (!pass) throw new Error(message) }
 function record(v, path, allowed) {
@@ -84,7 +87,7 @@ function archive(v, path, max, extra = [], ext = 'zip') {
 export function parseManifest(input) {
   const raw = record(input, 'tilt.json', ['schemaVersion', 'engine', 'version', 'name', 'genre', 'difficulty',
     'description', 'instructions', 'primary', 'secondary', 'discoverable', 'derivedFrom', 'cabinet', 'controls',
-    'vr', 'display', 'network', 'preview', 'game', 'attract', 'motion', 'hands', 'rating'])
+    'vr', 'display', 'network', 'preview', 'game', 'attract', 'motion', 'hands', 'rating', 'tokens', 'store'])
   check(raw.schemaVersion === 3 && raw.engine === 'tilt-v3', 'Use schemaVersion 3 and engine tilt-v3.')
   check(typeof raw.version === 'string' && /^(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})$/.test(raw.version), 'version must look like 1.0.0.')
   check(['Easy', 'Medium', 'Advanced', 'Expert'].includes(raw.difficulty), 'difficulty must be Easy, Medium, Advanced or Expert.')
@@ -257,6 +260,26 @@ export function parseManifest(input) {
   if (raw.hands !== undefined) { check(typeof raw.hands === 'boolean', 'hands must be true or false.'); if (raw.hands) out.hands = true }
   check(raw.rating === undefined || RATINGS.includes(raw.rating), 'rating must be one of ' + RATINGS.join(', ') + '.')
   out.rating = raw.rating ?? 'everyone'
+  // Tilt Tokens. Reserved: a game may say it accepts them and list what it
+  // would sell, so it can ship ready. Nothing is shown or sold yet.
+  if (raw.tokens !== undefined) { check(typeof raw.tokens === 'boolean', 'tokens must be true or false.'); if (raw.tokens) out.tokens = true }
+  if (raw.store !== undefined) {
+    check(raw.tokens === true, 'store needs "tokens": true.')
+    const store = record(raw.store, 'store', ['items'])
+    check(Array.isArray(store.items) && store.items.length >= 1 && store.items.length <= STORE.items, 'store.items lists 1 to ' + STORE.items + ' items.')
+    const seen = new Set()
+    out.store = { items: store.items.map((entry, i) => {
+      const at = 'store.items[' + i + ']', item = record(entry, at, ['id', 'name', 'kind', 'price', 'count'])
+      check(typeof item.id === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(item.id), at + '.id is 1 to 40 lowercase letters, digits and hyphens.')
+      check(!seen.has(item.id), at + '.id is used twice.')
+      seen.add(item.id)
+      check(ITEM_KINDS.includes(item.kind), at + '.kind must be one of ' + ITEM_KINDS.join(', ') + '.')
+      const item_out = { id: item.id, name: label(item.name, 40, at + '.name'), kind: item.kind, price: integer(item.price, 1, STORE.price, at + '.price') }
+      check(item.count === undefined || item.kind === 'consumable', at + '.count is for a consumable.')
+      if (item.kind === 'consumable') item_out.count = integer(item.count ?? 1, 1, STORE.count, at + '.count')
+      return item_out
+    }) }
+  }
   // The game calls tilt.motion(), so a player with a motion seat can ride it.
   if (raw.motion !== undefined) { check(typeof raw.motion === 'boolean', 'motion must be true or false.'); if (raw.motion) out.motion = true }
   return out
