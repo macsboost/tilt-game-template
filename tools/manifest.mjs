@@ -87,7 +87,7 @@ function archive(v, path, max, extra = [], ext = 'zip') {
 export function parseManifest(input) {
   const raw = record(input, 'tilt.json', ['schemaVersion', 'engine', 'version', 'name', 'genre', 'difficulty',
     'description', 'instructions', 'primary', 'secondary', 'discoverable', 'derivedFrom', 'cabinet', 'controls',
-    'vr', 'display', 'network', 'preview', 'game', 'attract', 'motion', 'hands', 'rating', 'tokens', 'store'])
+    'vr', 'display', 'network', 'preview', 'game', 'attract', 'motion', 'hands', 'mouse', 'rating', 'tokens', 'store'])
   check(raw.schemaVersion === 3 && raw.engine === 'tilt-v3', 'Use schemaVersion 3 and engine tilt-v3.')
   check(typeof raw.version === 'string' && /^(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})$/.test(raw.version), 'version must look like 1.0.0.')
   check(['Easy', 'Medium', 'Advanced', 'Expert'].includes(raw.difficulty), 'difficulty must be Easy, Medium, Advanced or Expert.')
@@ -258,6 +258,8 @@ export function parseManifest(input) {
   if (attract) out.attract = attract
   // The game can be played with hands alone in VR: pinch to press, no controller buttons.
   if (raw.hands !== undefined) { check(typeof raw.hands === 'boolean', 'hands must be true or false.'); if (raw.hands) out.hands = true }
+  // The game takes the mouse to look around, as a first- or third-person game does.
+  if (raw.mouse !== undefined) { check(raw.mouse === 'point' || raw.mouse === 'look', 'mouse must be "point" or "look".'); if (raw.mouse === 'look') out.mouse = 'look' }
   check(raw.rating === undefined || RATINGS.includes(raw.rating), 'rating must be one of ' + RATINGS.join(', ') + '.')
   out.rating = raw.rating ?? 'everyone'
   // Tilt Tokens. Reserved: a game may say it accepts them and list what it

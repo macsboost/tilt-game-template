@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 3,
+  "engine": "tilt-v3",
+  "version": "1.0.0",
+  "name": "Open World Starter",
+  "genre": "Open world",
+  "difficulty": "Easy",
+  "description": "Walk, drive and collect across an endless streamed world.",
+  "instructions": "Click to look around. WASD or left stick to move, Space to jump, F or Y to drive, V to change camera.",
+  "primary": "#2463d4",
+  "secondary": "#ffd133",
+  "discoverable": true,
+  "cabinet": {
+    "form": "upright",
+    "screen": {
+      "width": 1280,
+      "height": 720
+    }
+  },
+  "controls": {
+    "layout": "twin",
+    "buttons": [
+      "Jump",
+      "Drive",
+      "Camera"
+    ]
+  },
+  "vr": "cabinet",
+  "display": "fullscreen",
+  "mouse": "look",
+  "network": [],
+  "preview": {
+    "file": "preview.zip"
+  },
+  "game": {
+    "file": "game.zip",
+    "entry": "index.html"
+  }
+}

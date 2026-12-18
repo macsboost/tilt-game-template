@@ -103,3 +103,7 @@ One web page in `src/`, everything bundled, no network access, under 50 MiB, dra
 This starter template is [MIT License](LICENSE). Copyright (c) 2026 John McAlpine / MacsBoost. Games you build from it are yours.
 
 The public template repository is [macsboost/tilt-game-template](https://github.com/macsboost/tilt-game-template). Core Tilt Arcade platform code is not included here and stays private.
+
+## Starters
+
+- [`starters/open-world`](starters/open-world): a third-person open world with mouse look, a car, streamed chunks and saved progress. Copy its `src/` and `tilt.json` over the ones at the top of this repository.
