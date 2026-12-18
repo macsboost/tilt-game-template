@@ -8,7 +8,7 @@ import { join, relative, sep, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateRawSync, crc32 } from 'node:zlib'
 import { createHash } from 'node:crypto'
-import { parseManifest, checkPreview, checkGame } from './manifest.mjs'
+import { parseManifest, checkPreview, checkGame, checkPack } from './manifest.mjs'
 import { list, safePath } from './zip.mjs'
 import { inspectGlb } from './glb.mjs'
 
@@ -77,17 +77,42 @@ export function pack(project, { checkOnly = false } = {}) {
     const bytes = readFileSync(join(project, clip))
     next.attract = { file: clip, bytes: bytes.length, sha256: digest(bytes) }
   }
+  // Asset packs: each folder packs/<name>/ becomes pack-<name>.zip, at most 50 MiB.
+  // A pack keeps its "when" from tilt.json; a new folder starts as "start".
+  const folders = existsSync(join(project, 'packs')) ? readdirSync(join(project, 'packs')).filter(n => !n.startsWith('.') && statSync(join(project, 'packs', n)).isDirectory()).sort() : []
+  const listed = Array.isArray(source.packs) ? source.packs : []
+  const order = [...listed.map(p => p?.name).filter(n => typeof n === 'string'), ...folders.filter(n => !listed.some(p => p?.name === n))]
+  const packs = []
+  for (const name of order) {
+    const before = listed.find(p => p?.name === name) ?? {}, fileName = before.file ?? 'pack-' + name + '.zip'
+    let bytes
+    if (checkOnly) {
+      if (!existsSync(join(project, fileName))) throw new Error('tilt.json lists ' + fileName + ' but the file is missing.')
+      bytes = readFileSync(join(project, fileName))
+    } else {
+      if (!folders.includes(name)) throw new Error('tilt.json lists the ' + name + ' pack but packs/' + name + '/ is missing.')
+      const dir = join(project, 'packs', name)
+      bytes = zip(walk(dir).map(file => ['packs/' + name + '/' + file, readFileSync(join(dir, file))]))
+    }
+    if (bytes.length > 50 * 1024 * 1024) throw new Error(fileName + ' is ' + (bytes.length / 1048576).toFixed(1) + ' MiB. Each archive may be at most 50 MiB: split packs/' + name + '/ into more packs.')
+    packs.push({ bytes, stamp: { name, file: fileName, bytes: bytes.length, sha256: digest(bytes), ...(before.when ? { when: before.when } : {}) } })
+  }
+  if (packs.length) next.packs = packs.map(p => p.stamp); else delete next.packs
   const manifest = parseManifest(next)
   checkPreview(list(built.preview.bytes), manifest)
   checkGame(list(built.game.bytes), manifest)
+  for (const [i, p] of packs.entries()) checkPack(list(p.bytes), manifest.packs[i])
   if (checkOnly) {
     for (const kind of ['preview', 'game']) for (const key of ['bytes', 'sha256'])
       if (source[kind]?.[key] !== built[kind].stamp[key]) throw new Error('tilt.json ' + kind + '.' + key + ' does not match ' + names[kind] + '. Run the packer again.')
     for (const key of ['bytes', 'sha256'])
       if (next.attract && source.attract?.[key] !== next.attract[key]) throw new Error('tilt.json attract.' + key + ' does not match ' + next.attract.file + '. Run the packer again.')
+    for (const p of packs) for (const key of ['bytes', 'sha256'])
+      if (listed.find(q => q?.name === p.stamp.name)?.[key] !== p.stamp[key]) throw new Error('tilt.json packs ' + p.stamp.name + ' ' + key + ' does not match ' + p.stamp.file + '. Run the packer again.')
   } else {
     writeFileSync(join(project, names.preview), built.preview.bytes)
     writeFileSync(join(project, names.game), built.game.bytes)
+    for (const p of packs) writeFileSync(join(project, p.stamp.file), p.bytes)
     writeFileSync(path, JSON.stringify(next, null, 2) + '\n')
   }
   return manifest
@@ -103,7 +128,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     const m = pack(project, { checkOnly: args.includes('--check') })
     console.log((args.includes('--check') ? 'Verified ' : 'Packed ') + m.name + ' ' + m.version +
-      ' · preview ' + m.preview.bytes.toLocaleString('en-US') + ' bytes · game ' + m.game.bytes.toLocaleString('en-US') + ' bytes')
+      ' · preview ' + m.preview.bytes.toLocaleString('en-US') + ' bytes · game ' + m.game.bytes.toLocaleString('en-US') + ' bytes' +
+      (m.packs ? ' · ' + m.packs.length + ' packs ' + m.packs.reduce((n, p) => n + p.bytes, 0).toLocaleString('en-US') + ' bytes' : ''))
   } catch (error) {
     console.error(error.message)
     process.exit(1)

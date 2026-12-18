@@ -8,7 +8,10 @@ export const MAX = {
   cabinet: [1.5, 3.2, 2.4],
   screen: 4096,
   hosts: 8,
+  // Extra archives beside game.zip. Each one is at most MAX.game, like game.zip.
+  packs: 40,
 }
+export const PACK_WHEN = ['start', 'background', 'demand']
 import { ASPECTS, CONTROLS, LIMITS, SCREENS, SCREEN_DEFAULTS, SIDES, screenSize } from './cockpit.mjs'
 export const FORMS = ['upright', 'pinball', 'cocktail', 'sitdown', 'rideon', 'motion', 'custom']
 // Floor space and height each form may take, in metres: width, depth, height.
@@ -87,7 +90,7 @@ function archive(v, path, max, extra = [], ext = 'zip') {
 export function parseManifest(input) {
   const raw = record(input, 'tilt.json', ['schemaVersion', 'engine', 'version', 'name', 'genre', 'difficulty',
     'description', 'instructions', 'primary', 'secondary', 'discoverable', 'derivedFrom', 'cabinet', 'controls',
-    'vr', 'display', 'network', 'preview', 'game', 'attract', 'motion', 'hands', 'mouse', 'rating', 'tokens', 'store'])
+    'vr', 'display', 'network', 'preview', 'game', 'attract', 'motion', 'hands', 'mouse', 'rating', 'tokens', 'store', 'packs'])
   check(raw.schemaVersion === 3 && raw.engine === 'tilt-v3', 'Use schemaVersion 3 and engine tilt-v3.')
   check(typeof raw.version === 'string' && /^(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})$/.test(raw.version), 'version must look like 1.0.0.')
   check(['Easy', 'Medium', 'Advanced', 'Expert'].includes(raw.difficulty), 'difficulty must be Easy, Medium, Advanced or Expert.')
@@ -242,6 +245,25 @@ export function parseManifest(input) {
   // Optional attract clip. A separate file so the hall can fetch it only for
   // the cabinet a player is facing.
   const attract = raw.attract === undefined ? undefined : archive(raw.attract, 'attract', MAX.attract, [], '(?:mp4|webm)')
+  // Asset packs: more archives of up to 50 MiB each, unpacked under packs/<name>/.
+  //   start       downloaded before the game opens (the default)
+  //   background  downloaded in order once the game is running
+  //   demand      downloaded when the game asks with tilt.packs.load(name)
+  let packs
+  if (raw.packs !== undefined) {
+    check(Array.isArray(raw.packs) && raw.packs.length >= 1 && raw.packs.length <= MAX.packs, 'packs lists 1 to ' + MAX.packs + ' archives.')
+    const names = new Set(), files = new Set([game.file, preview.file, attract?.file])
+    packs = raw.packs.map((p, i) => {
+      const at = 'packs[' + i + ']'
+      const pack = archive(p, at, MAX.game, ['name', 'when'])
+      check(typeof p.name === 'string' && /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/.test(p.name), at + '.name must be 1 to 32 lowercase letters, digits and hyphens.')
+      check(!names.has(p.name), at + '.name ' + p.name + ' is used twice.')
+      check(!files.has(pack.file), at + '.file ' + pack.file + ' is used twice.')
+      check(p.when === undefined || PACK_WHEN.includes(p.when), at + '.when must be start, background or demand.')
+      names.add(p.name); files.add(pack.file)
+      return { name: p.name, ...pack, when: p.when ?? 'start' }
+    })
+  }
 
   const out = {
     schemaVersion: 3, engine: 'tilt-v3', version: raw.version,
@@ -256,6 +278,7 @@ export function parseManifest(input) {
   if (raw.instructions !== undefined) out.instructions = label(raw.instructions, 400, 'instructions')
   if (raw.derivedFrom !== undefined) out.derivedFrom = raw.derivedFrom
   if (attract) out.attract = attract
+  if (packs) out.packs = packs
   // The game can be played with hands alone in VR: pinch to press, no controller buttons.
   if (raw.hands !== undefined) { check(typeof raw.hands === 'boolean', 'hands must be true or false.'); if (raw.hands) out.hands = true }
   // The game takes the mouse to look around, as a first- or third-person game does.
@@ -316,4 +339,13 @@ export function checkPreview(entries, manifest) {
 export function checkGame(entries, manifest) {
   check(entries.some(e => e.name === manifest.game.entry), 'game archive needs ' + manifest.game.entry + '.')
   check(!entries.some(e => e.name.startsWith('__tilt/')), 'The __tilt folder is reserved for the arcade.')
+  for (const p of manifest.packs ?? [])
+    check(!entries.some(e => e.name.startsWith('packs/' + p.name + '/')), 'game archive has files in packs/' + p.name + '/, which belongs to the ' + p.name + ' pack.')
+}
+
+// Every file in a pack sits under packs/<name>/, so packs never overwrite the game or each other.
+export function checkPack(entries, pack) {
+  check(entries.length > 0, pack.file + ' is empty.')
+  const bad = entries.find(e => !e.name.startsWith('packs/' + pack.name + '/') || e.name.length <= ('packs/' + pack.name + '/').length)
+  check(!bad, pack.file + ' has ' + bad?.name + ' outside packs/' + pack.name + '/.')
 }

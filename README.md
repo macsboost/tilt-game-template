@@ -96,7 +96,7 @@ These rates are locked in. Tips, ads and Stripe Connect payouts are still being 
 
 ## Rules in short
 
-One web page in `src/`, everything bundled, no network access, under 50 MiB, drawn on one canvas. The full list is in `AGENTS.md`.
+One web page in `src/`, everything bundled, no network access, under 50 MiB, drawn on one canvas. Bigger games add asset packs in `packs/<name>/`, each up to 50 MiB. The full list is in `AGENTS.md`.
 
 ## License
 

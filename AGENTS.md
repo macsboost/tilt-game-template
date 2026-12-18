@@ -29,6 +29,8 @@ This repository is a Tilt Arcade game. It is an ordinary web page that the arcad
 
 - No network. The game cannot load scripts, fonts, images or data from other sites, and cannot call APIs. Bundle every library and asset into `src/`. No CDN links.
 - `game.zip` must stay under 50 MiB. Smaller loads faster. Compress audio as `.ogg`, `.mp3` or `.m4a` and images as `.webp`.
+- More than that goes in asset packs. Each folder `packs/<name>/` (lowercase letters, digits, hyphens) is packed into `pack-<name>.zip`, at most 50 MiB each, up to 40 packs. Do not put pack files in `src/`. The game reads them at `packs/<name>/...`, relative to `index.html`.
+- A pack is `"when": "start"` by default: it downloads before the game opens. Set `"background"` (downloads in order once the game runs) or `"demand"` (downloads when asked) in the matching `tilt.json` `packs` entry, and `await tilt.packs.load(name)` before using those files. `tilt.on('pack', ({ name, state, loaded, total }) => {})` reports progress; `tilt.packs.list()` is filled once `init` has arrived.
 - No frames, pop-ups, links that leave the page or forms.
 - Draw the game into one main `<canvas>`. The arcade copies that canvas onto the cabinet screen in 3D and VR.
 - Use `requestAnimationFrame` for the game loop. Do not use `setInterval` or `setTimeout` to drive frames. The arcade pauses and steps the game through `requestAnimationFrame`.
