@@ -36,6 +36,13 @@ This repository is a Tilt Arcade game. It is an ordinary web page that the arcad
 - Use `requestAnimationFrame` for the game loop. Do not use `setInterval` or `setTimeout` to drive frames. The arcade pauses and steps the game through `requestAnimationFrame`.
 - Start audio only after the first key, click, tap or button press.
 
+## Quest VR builds
+
+- For a web game, set `"vr": "cabinet"` in `tilt.json` to show the game canvas on the headset cabinet. Use `"vr": "none"` for screen only. These are the only accepted values. The `display` field sets the initial screen view. Enable `hands` only when pinch input alone works through replay.
+- Keep gameplay and scores on the main canvas. Accept forwarded controls. Let Tilt manage the XR session and menu. Do not depend on controller poses in a package.
+- Full immersion needs a reviewed arcade integration for each release. Keep cabinet play working. Give the maintainer the stable tag, release commit, `game.sha256` and controller map. Changing the build can return a title to cabinet mode until reviewed.
+- Test screen play and both Quest routes, **Play in VR** and **Enter VR**. Check pause, tracking loss, resume, gallery return, a second launch and **Exit VR**. An instant link only checks the standalone web build. See the [VR checklist](https://tilt-arcade.com/docs/game-format#vr-builds).
+
 ## Input
 
 Support as many of these as fit the game, using standard browser events:

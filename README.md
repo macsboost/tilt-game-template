@@ -81,6 +81,13 @@ To pack locally: `node tools/pack.mjs .` (add `--check` to verify `tilt.json` ag
 
 The release workflow updates `version` and fills in the archive sizes and digests. See [the game format docs](https://tilt-arcade.com/docs/game-format) for every field.
 
+## Quest VR builds
+
+- For a web game, set `"vr": "cabinet"` in `tilt.json` to show the game canvas on the headset cabinet. Use `"vr": "none"` for screen only. These are the only accepted values. The `display` field sets the initial screen view. Enable `hands` only when pinch input alone works through replay.
+- Keep gameplay and scores on the main canvas. Accept forwarded controls. Let Tilt manage the XR session and menu. Do not depend on controller poses in a package.
+- Full immersion needs a reviewed arcade integration for each release. Keep cabinet play working. Give the maintainer the stable tag, release commit, `game.sha256` and controller map. Changing the build can return a title to cabinet mode until reviewed.
+- Test screen play and both Quest routes, **Play in VR** and **Enter VR**. Check pause, tracking loss, resume, gallery return, a second launch and **Exit VR**. An instant link only checks the standalone web build. See the [VR checklist](https://tilt-arcade.com/docs/game-format#vr-builds).
+
 ## Get a cabinet in the arcade
 
 Open **Creator Studio** on [tilt-arcade.com](https://tilt-arcade.com), choose **Submit** and enter this repository. Follow the claim step shown there. After a review your game gets a cabinet in the hall. Details: [tilt-arcade.com/publish](https://tilt-arcade.com/publish).
