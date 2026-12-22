@@ -115,3 +115,11 @@ The public template repository is [macsboost/tilt-game-template](https://github.
 ## Starters
 
 - [`starters/open-world`](starters/open-world): a third-person open world with mouse look, a car, streamed chunks and saved progress. Copy its `src/` and `tilt.json` over the ones at the top of this repository.
+
+## Gallery gameplay previews
+
+For schema 3 releases, include a short gameplay video with sound for immersive VR and for games over 10 MiB compressed, counting game.zip and every asset pack. Small arcade games and pinball tables can keep their existing native previews. Immersive VR always requires video. A game that can be played on a virtual cabinet alone does not count as immersive.
+
+Place **attract.mp4** or **attract.webm** beside **tilt.json**. Keep the clip outside both archives. Use actual gameplay and game audio. Aim for a seamless 10–15 second vertical loop. The limits are 4 MiB, 20 seconds and 720 × 1280 pixels (either orientation). MP4 with H.264 and AAC at 24 fps works well. Match the monitor when possible. For 9:16 footage keep important action near the center. Leave out external links, embedded players and coin text.
+
+Run `node tools/pack.mjs .` and commit the clip with the release. The packer writes the file name, byte count and SHA-256 under `attract`. Keep the cover for loading and fallback. Tilt verifies the focused clip after an 800 ms stop and draws **Insert Coin** in the center of the monitor. Play stays free. Audio follows arcade sound settings and may need a tap or controller selection. Scrolling, opening the menu and starting a game stop playback. Reduced motion keeps the poster.

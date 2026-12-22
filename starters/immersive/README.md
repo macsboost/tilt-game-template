@@ -4,6 +4,8 @@ Aim with either controller and squeeze the trigger to hit the moving pink target
 
 ## Build a game
 
+Record a gameplay clip with audio before packing. Include attract.mp4 or attract.webm beside tilt.json, up to 4 MiB, 20 seconds and 720 × 1280. Update both tools/pack.mjs and tools/manifest.mjs.
+
 1. Make a fresh copy of the [web template](https://github.com/macsboost/tilt-game-template). Replace its sample src contents with index.html, orbit.js and tilt-xr.js from this folder. Existing projects should also update tools/manifest.mjs.
 2. Merge the following fields into tilt.json. Keep the required metadata, name the game, describe your controls and replace the cover.
 
