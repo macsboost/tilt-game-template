@@ -83,9 +83,10 @@ The release workflow updates `version` and fills in the archive sizes and digest
 
 ## Quest VR builds
 
-- For a web game, set `"vr": "cabinet"` in `tilt.json` to show the game canvas on the headset cabinet. Use `"vr": "none"` for screen only. These are the only accepted values. The `display` field sets the initial screen view. Enable `hands` only when pinch input alone works through replay.
-- Keep gameplay and scores on the main canvas. Accept forwarded controls. Let Tilt manage the XR session and menu. Do not depend on controller poses in a package.
-- Full immersion needs a reviewed arcade integration for each release. Keep cabinet play working. Give the maintainer the stable tag, release commit, `game.sha256` and controller map. Changing the build can return a title to cabinet mode until reviewed.
+- Set `vr` in schema 3 `tilt.json` to `cabinet` (default), `none` (screen only) or `immersive` (your own WebXR scene). Enable `hands` only when pinches work through replay.
+- Start with the [WebXR starter](https://github.com/macsboost/tilt-game-template/tree/main/starters/immersive). Update `tools/manifest.mjs` from the current template. Keep a playable screen fallback. Test standalone over HTTPS.
+- Use `installTiltXR` or check `window.tilt?.capabilities?.immersive` at startup and on `init`. Request a session in a fresh game click. Render both eyes, handle tracking loss, reserve a B or Y hold for exit and call `window.tilt.exit()` on session end.
+- Submit each release through Creator Studio. The usual ownership check, scan and admin approval apply. Immersive play uses the approved commit and digest while updates await review.
 - Test screen play and both Quest routes, **Play in VR** and **Enter VR**. Check pause, tracking loss, resume, gallery return, a second launch and **Exit VR**. An instant link only checks the standalone web build. See the [VR checklist](https://tilt-arcade.com/docs/game-format#vr-builds).
 
 ## Get a cabinet in the arcade
