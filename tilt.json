@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "engine": "tilt-v3",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "My Arcade Game",
   "genre": "Arcade",
   "difficulty": "Easy",
