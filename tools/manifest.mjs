@@ -1,9 +1,13 @@
 // tilt.json, schema 3. One decoder for the packer, the registry scanner and
 // the arcade. Never spread untrusted input: every field is copied by name.
+// Version of the published schema-3 cartridge standard, not a game release.
+export const CARTRIDGE_STANDARD_VERSION = '3.2.0'
 export const MAX = {
   preview: 3 * 1024 * 1024,
   game: 50 * 1024 * 1024,
   attract: 4 * 1024 * 1024,
+  thumb: 64 * 1024,
+  lite: 512 * 1024,
   // Largest cabinet of any form in metres: width, depth, height.
   cabinet: [1.5, 3.2, 2.4],
   screen: 4096,
@@ -90,7 +94,7 @@ function archive(v, path, max, extra = [], ext = 'zip') {
 export function parseManifest(input, legacyCatalog = false) {
   const raw = record(input, 'tilt.json', ['schemaVersion', 'engine', 'version', 'name', 'genre', 'difficulty',
     'description', 'instructions', 'primary', 'secondary', 'discoverable', 'derivedFrom', 'cabinet', 'controls',
-    'vr', 'display', 'network', 'preview', 'game', 'attract', 'motion', 'hands', 'mouse', 'rating', 'tokens', 'store', 'packs'])
+    'vr', 'display', 'network', 'preview', 'game', 'attract', 'motion', 'hands', 'mouse', 'rating', 'tokens', 'store', 'packs', 'multiplayer', 'saveState', 'gallery'])
   check(raw.schemaVersion === 3 && raw.engine === 'tilt-v3', 'Use schemaVersion 3 and engine tilt-v3.')
   check(typeof raw.version === 'string' && /^(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})$/.test(raw.version), 'version must look like 1.0.0.')
   check(['Easy', 'Medium', 'Advanced', 'Expert'].includes(raw.difficulty), 'difficulty must be Easy, Medium, Advanced or Expert.')
@@ -279,6 +283,42 @@ export function parseManifest(input, legacyCatalog = false) {
   if (raw.derivedFrom !== undefined) out.derivedFrom = raw.derivedFrom
   if (attract) out.attract = attract
   if (packs) out.packs = packs
+  if (raw.gallery !== undefined) {
+    const g = record(raw.gallery, 'gallery', ['thumb','lite'])
+    check(g.thumb !== undefined || g.lite !== undefined, 'gallery needs a thumb or lite preview.')
+    const gallery = {}
+    if (g.thumb !== undefined) {
+      gallery.thumb = archive(g.thumb,'gallery.thumb',MAX.thumb,[],'webp')
+      check(gallery.thumb.file === 'thumb.webp','gallery.thumb.file must be thumb.webp.')
+    }
+    if (g.lite !== undefined) {
+      gallery.lite = archive(g.lite,'gallery.lite',MAX.lite,[],'(?:mp4|webm)')
+      check(['attract-lite.mp4','attract-lite.webm'].includes(gallery.lite.file),'gallery.lite.file must be attract-lite.mp4 or attract-lite.webm.')
+    }
+    out.gallery = gallery
+  }
+
+  // Multiplayer is opt-in. The arcade owns rooms and transport, never the cartridge.
+  if (raw.multiplayer !== undefined) {
+    const multi = record(raw.multiplayer, 'multiplayer', ['protocol', 'modes', 'crossplay'])
+    check(multi.protocol === 1, 'multiplayer.protocol must be 1.')
+    check(network.length === 0, 'multiplayer uses the arcade bridge; network must be empty.')
+    check(multi.crossplay === undefined || typeof multi.crossplay === 'boolean', 'multiplayer.crossplay must be true or false.')
+    check(Array.isArray(multi.modes) && multi.modes.length >= 1 && multi.modes.length <= 8, 'multiplayer.modes lists 1 to 8 modes.')
+    const ids = new Set()
+    out.multiplayer = { protocol: 1, crossplay: multi.crossplay !== false, modes: multi.modes.map((value, i) => {
+      const at = 'multiplayer.modes[' + i + ']', mode = record(value, at, ['id', 'name', 'minPlayers', 'maxPlayers'])
+      check(typeof mode.id === 'string' && /^[a-z0-9][a-z0-9-]{0,31}$/.test(mode.id) && !ids.has(mode.id), at + '.id must be unique lowercase letters, digits or hyphens.')
+      ids.add(mode.id)
+      const minPlayers = integer(mode.minPlayers, 2, 4, at + '.minPlayers')
+      return { id: mode.id, name: label(mode.name, 32, at + '.name'), minPlayers, maxPlayers: integer(mode.maxPlayers, minPlayers, 4, at + '.maxPlayers') }
+    }) }
+  }
+  // One slot per user/game. Each cartridge declares its own save format.
+  if (raw.saveState !== undefined) {
+    const save = record(raw.saveState, 'saveState', ['version'])
+    out.saveState = { version: integer(save.version, 1, 65535, 'saveState.version') }
+  }
   // The game can be played with hands alone in VR: pinch to press, no controller buttons.
   if (raw.hands !== undefined) { check(typeof raw.hands === 'boolean', 'hands must be true or false.'); if (raw.hands) out.hands = true }
   // The game takes the mouse to look around, as a first- or third-person game does.
@@ -356,4 +396,42 @@ export function checkGalleryPreview(m) {
   const total = m.game.bytes + (m.packs || []).reduce((n, p) => n + p.bytes, 0)
   const required = m.vr === 'immersive' || (m.cabinet.form !== 'pinball' && total > 10 * 1024 * 1024)
   if (required && !m.attract) throw new Error('Add a gameplay preview with sound (attract.mp4 or attract.webm, up to 4 MiB) beside tilt.json for immersive VR or games over 10 MiB. Repack before submitting.')
+}
+
+
+// Read WebP image dimensions without decoding or loading a browser image.
+// New thumbnails are static and fit 320 x 480 in either orientation.
+export function checkGalleryThumb(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
+  const tag = at => String.fromCharCode(...b.subarray(at,at+4))
+  check(b.length >= 30 && b.length <= MAX.thumb && tag(0)==='RIFF' && tag(8)==='WEBP','thumb.webp must be a valid WebP <=64 KiB.')
+  const v = new DataView(b.buffer,b.byteOffset,b.byteLength)
+  check(v.getUint32(4,true)+8===b.length,'thumb.webp RIFF size does not match.')
+  let w=0,h=0,animated=false,images=0
+  for(let at=12;at+8<=b.length;){
+    const kind=tag(at),size=v.getUint32(at+4,true),data=at+8
+    check(data+size<=b.length,'thumb.webp contains a truncated chunk.')
+    if(kind==='ANIM'||kind==='ANMF')animated=true
+    if(kind==='VP8X'){
+      check(size===10,'Invalid WebP extended header.')
+      animated ||= !!(b[data]&2)
+      w=1+b[data+4]+256*b[data+5]+65536*b[data+6]
+      h=1+b[data+7]+256*b[data+8]+65536*b[data+9]
+    }
+    if(kind==='VP8 '){
+      check(size>=10 && b[data+3]===0x9d && b[data+4]===1 && b[data+5]===0x2a,'Invalid WebP VP8 frame.')
+      const iw=v.getUint16(data+6,true)&0x3fff,ih=v.getUint16(data+8,true)&0x3fff
+      check((!w||w===iw)&&(!h||h===ih),'WebP dimensions disagree.')
+      w=iw;h=ih;images++
+    }
+    if(kind==='VP8L'){
+      check(size>=5 && b[data]===0x2f,'Invalid WebP lossless frame.')
+      const bits=v.getUint32(data+1,true),iw=(bits&0x3fff)+1,ih=((bits>>>14)&0x3fff)+1
+      check((!w||w===iw)&&(!h||h===ih),'WebP dimensions disagree.')
+      w=iw;h=ih;images++
+    }
+    at=data+size+(size&1)
+  }
+  check(!animated&&images===1&&w>0&&h>0&&Math.max(w,h)<=480&&Math.min(w,h)<=320,'thumb.webp must be static and fit 320 × 480 or 480 × 320.')
+  return {width:w,height:h}
 }

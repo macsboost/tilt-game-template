@@ -26,7 +26,8 @@ export function installTiltXR(start) {
       try { cleanup?.() } finally {
         button.hidden = false
         button.disabled = false
-        tilt?.exit()
+        if (tilt?.returnToArcade) tilt.returnToArcade()
+        else tilt?.exit()
       }
     }
     try {

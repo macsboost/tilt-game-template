@@ -102,7 +102,7 @@ Open **Creator Studio** on [tilt-arcade.com](https://tilt-arcade.com), choose **
 - **Ad and sponsorship pool:** 70% to creators and 30% to Tilt Arcade, of net eligible revenue from verified play.
 - **Minimum payout:** $25 USD, paid through Stripe Connect.
 
-These rates are locked in. Tips, ads and Stripe Connect payouts are still being integrated, so check [Monetization](https://tilt-arcade.com/monetize) for what is live. Tilt Tickets are not available for these standalone web games yet.
+These rates are locked in. Tips, ads and Stripe Connect payouts are still being integrated, so check [Monetization](https://tilt-arcade.com/monetize) for what is live. The production game-specific ticket and multiplayer capabilities depend on the arcade host; see the session bridge section below.
 
 ## Rules in short
 
@@ -133,3 +133,179 @@ Reserve Menu for navigation. Tap Menu or Pause, tap Escape, or press Menu / Opti
 On Quest, pinch and hold Menu or face the Arcade target for 1.5 seconds. Keep the native system menu available. No physical controller button is required for navigation. The arcade handles cabinet controls. A separate immersive session owns its scene and must provide a visible 1.5-second return target with progress, cancel on tracking loss, end its session, and call `window.tilt.exit()` once on session end.
 
 Test short taps, early release, a full hold, and a second launch. Check that play and sound stop, held input clears, unfinished scores stay out of completed results, and the same machine is selected. Studio previews return to Studio.
+
+## Cartridge standard 3.2.0: arcade-managed return and multiplayer (session bridge 1)
+
+The schema-3 cartridge remains self-contained and playable solo. The optional
+session bridge is feature-detected: old arcade builds keep their existing menu
+behavior, and instant links, unreviewed releases and solo play do not get a room.
+
+**Return and results.** Report start, local score changes and completion through
+`tilt.start()`, `tilt.score(points)` and exactly one `tilt.gameOver(points)`.
+Use the arcade's 1.5-second Menu/Arcade hold. Inside a separately owned XR
+session, end the session and call `tilt.returnToArcade?.()` (fall back to
+`tilt.exit()`) on its end event once. Never navigate the parent or implement a
+replacement ticket. The host derives return destination (`vr` or `cabinet`)
+from the launching view, not game messages. It returns score, active seconds,
+completed status and tracking status to the arcade. A mid-run exit is **not**
+a completed score. The host owns the Tilt Ticket, sharing and replay.
+A legacy isolated immersive game must end its WebXR session; a fresh user gesture
+may be necessary to re-enter VR. Continuous immersive cabinet return requires
+the compatible host-owned XR rendering path, not a second independent session.
+
+**Opt-in multiplayer manifest** (omit for a solo title):
+
+```json
+{
+  "multiplayer": {
+    "protocol": 1,
+    "crossplay": true,
+    "modes": [
+      {"id":"coop","name":"Co-op","minPlayers":2,"maxPlayers":2}
+    ]
+  },
+  "network": []
+}
+```
+
+List 1–8 unique modes with 2–4 players. Crossplay defaults to true; set it false
+when the rules or input methods are incompatible. Every game version must keep
+a working offline/screen fallback. The arcade, not a cartridge, creates and
+joins rooms, verifies exact repository ID, commit and game digest before play,
+assigns ephemeral player seats, and negotiates WebRTC. The cartridge receives
+only the approved mode, local seat, host seat and current seats. It never gets
+account tokens, invite codes, signaling credentials, addresses, or TURN secrets.
+
+```js
+const mp = window.tilt?.multiplayer
+if (mp?.available) {
+  const { localSeat, hostSeat, seats, mode } = mp.room
+  const stop = window.tilt.on('multiplayer-message', ({from, channel, value}) => {
+    // Validate the game-specific payload and its sender before applying it.
+    // Only hostSeat resolves shared game rules.
+  })
+  window.tilt.on('multiplayer-status', ({seat, connected}) => {
+    // Show waiting/disconnected; stop ranked play when peers are missing.
+  })
+  // Reliable: round start, inputs, confirmed outcomes; up to 4096 UTF-8 bytes
+  // and 20 packets/sec per sender/peer. Realtime: newest motion snapshots,
+  // up to 1024 bytes and 30 packets/sec. Optional third arg targets one seat.
+  mp.send('reliable', {kind:'ready'}, hostSeat === localSeat ? undefined : hostSeat)
+  mp.send('realtime', {kind:'pose',x:0,y:0})
+}
+```
+
+Use `mp.connected()` to inspect connected peers. Send's return value means
+locally queued, not acknowledged. Treat data as untrusted; do not send raw
+personal information or use direct sockets, arbitrary channels or network
+services. Use one peer as the simulation authority; apply sequence numbers
+and game-specific validation, keep local rendering responsive, and stop or
+reconcile if the authority disconnects. Do not put money, purchases, or trusted
+ranking decisions in peer messages. Complete results are still untrusted
+client reports until the arcade verifies them. Usage and final score/session
+summaries are the only durable match telemetry proposed. Transport queues are
+bounded and the arcade closes channels on return. Direct connections are
+preferred; a host-configured, budgeted TURN relay may be needed on some networks.
+
+Implementation status: the cartridge/loader bridge and direct data-channel
+transport can be tested locally. The arcade's production matchmaking/signaling,
+persistent immersive renderer, and cross-mode ticket UI need host integration
+before the optional capability can be advertised as live. Solo games work
+without it. The normal Creator Studio review and release pinning still apply.
+
+## Versioned save slots (save protocol 1)
+
+One slot per signed-in user per stable game ID, across devices, rooms, modes and
+releases. Maximum **65,536 serialized UTF-8 bytes (64 KiB)** of JSON. The arcade
+validates the limit in the runtime, play shell, host and database; the cartridge
+never receives database credentials or chooses a user ID. Guests may keep a
+device-local slot; previews do not write account saves.
+
+A game may declare its data format in tilt.json (default 1 for older titles):
+```json
+{"saveState":{"version":1}}
+```
+
+Increment this integer when the saved data format changes. At init,
+`tilt.saved` is the previous value (or null), `tilt.savedVersion` identifies its
+format and `tilt.saveVersion` is the new game's declared format. Migrate in
+memory before calling `tilt.save(data)`; never assume an older blob already
+uses the new structure. Do not overwrite a save with an unsupported newer format.
+No extra storage is created by version changes. `tilt.saveLimit` reports the
+negotiated quota; old hosts report 16 KiB. The call returns false on an oversize
+or unserializable payload. True means locally accepted, not cloud-committed.
+Keep your compact state separate from scores and verified match results, never
+store raw recordings or personal information, and save periodically. The SDK
+debounces updates and flushes pending state on explicit return.
+
+The cartridge protocol remains schema 3 / tilt-v3. Session bridge 1 and save
+protocol 1 are independently negotiated, while each release continues to use a
+normal semantic version and immutable commit/digest. A future incompatible
+protocol can be negotiated without changing or multiplying the saved slot.
+The 64 KiB database enforcement uses the staged managed save-slot schema;
+cross-device persistence is not live until that schema and host are deployed.
+
+## Exact file limits (cartridge standard 3.2.0)
+
+| File/content | Maximum |
+|---|---:|
+| Required game.zip | 50 MiB compressed |
+| Additional asset pack ZIP | 50 MiB compressed each, up to 40 packs |
+| Core + all asset packs | 2,050 MiB compressed (~2 GiB), theoretical maximum |
+| preview.zip | 3 MiB compressed |
+| cover.webp / individual cabinet art | 400 KiB each |
+| Preview GLB model | 2 MiB each, subject to overall preview ZIP limit |
+| Optional attract.webp | 1 MiB |
+| attract.mp4 or attract.webm | 4 MiB; 20 seconds; 720 × 1280 or 1280 × 720 |
+| Expanded size / entries per ZIP | 200 MiB / 2,000 files |
+| tilt.json | 16 KiB |
+| .tilt-claim | 128 bytes |
+| Versioned saved state | 64 KiB (65,536 serialized UTF-8 bytes) per user/game on save protocol 1 |
+
+KiB = 1,024 bytes; MiB = 1,048,576 bytes. The total of all packs is a format
+ceiling, not guaranteed free storage on a headset or phone. Load large optional
+packs in background or on demand. Video is separate from both archives and is
+required for immersive VR or any non-pinball title over 10 MiB compressed core
+plus packs. All individual preview assets still must fit in the 3 MiB preview ZIP.
+
+## Adaptive gallery: cartridge standard 3.2.0
+
+Keep schema 3, tilt-v3, game archives and release semver unchanged. The creator
+can opt into separate, pinned browse assets at the repository root:
+
+| Asset | Maximum | When used |
+|---|---:|---|
+| thumb.webp | 64 KiB; static WebP, 320 × 480 or 480 × 320 | Visible cards and nearby stock cabinets |
+| attract-lite.mp4 / attract-lite.webm | 512 KiB; max 12 s, 360 × 640 or 640 × 360 | Settled cabinet on a compact/normal link |
+| preview.zip | Existing 3 MiB cap | Selected cabinet details, model and artwork |
+| attract.mp4 / attract.webm | Existing 4 MiB, 20 s, 720 × 1280 cap | Deliberate inspection or fast connection |
+| game.zip and packs | Existing 50 MiB each and 40 extra packs | Explicit Play only; start/background/demand |
+
+The packer automatically stamps root thumb.webp and attract-lite.mp4 or .webm
+when supplied. These files are outside both ZIP archives. The optional
+`gallery.thumb` and `gallery.lite` descriptors each contain file, bytes and
+SHA-256, verified at review and again during loading. Keep the full cover and
+required gameplay clip in the existing locations. Older releases without a
+thumbnail keep their generated stock cabinet or tiny existing preview, with
+full detail available on focus; no mandatory re-release.
+
+Only the selected settled cabinet requests details or video. Quick scrolling
+shows thumbnails and stock cabinet geometry; losing focus cancels queued or
+active details. Prioritize the selected title and direction of travel. The
+arcade schedules at most two browse transfers at a time, reuses verified bytes
+by content digest (even across releases), and bounds its byte cache to 8 MiB
+on compact/slow devices and 24 MiB otherwise. A verified digest-keyed browser disk cache is also bounded to 32 MiB on compact/slow devices or 96 MiB otherwise; it may be unavailable in private browsing. Only two detailed cabinet
+surfaces are retained in the seven-cabinet rack; reclaim object URLs and GPU
+resources on eviction. Audio/video stop on departure, hide, play and gallery
+suspension. Data saver and reduced motion use still images; on slower links
+use the lite clip or poster. Attract clips never fetch game archives.
+
+Published listings use stable keyset pages of 30 entries with one metadata
+request in flight. Heavy legacy geometry/programs are omitted from the page. A settled focus may request a visual-only legacy descriptor; release it on cabinet eviction. Resolve full approved game detail only on Play or Remix. Existing hosted databases
+fall back to their previous catalog until the managed paginated RPCs are
+deployed. The staged browser code works with both. Never start multiplayer,
+score recording or account save writes while browsing.
+
+A cold synthetic walk through 100 distinct thumbnails plus five low-size
+focused clips is bounded by 8.75 MiB before optional detailed artwork and
+base app resources. Actual game transfer requires a deliberate Play command.

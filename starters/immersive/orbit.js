@@ -45,7 +45,8 @@ let score=0, active=false, paused=false, elapsed=0, previous
 for(let i=0;i<8;i++) points.push([(i-3.5)*.13,-.53,-2])
 function hit(){
   if(score===8)return
-  window.tilt?.score(++score*100)
+  score++
+  window.tilt?.score(score*100)
   if(score===8)window.tilt?.gameOver(800)
 }
 function disc(p,r,a,b,c){
