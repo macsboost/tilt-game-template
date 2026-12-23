@@ -3,7 +3,7 @@
 // layers or 2D drawing callbacks to compose() after rendering each frame.
 window.TiltConsole = function(canvas, action, options={}) {
   const keys={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Space:'a',KeyX:'b',Enter:'start',...options.keys}
-  const buttons={0:'a',1:'b',9:'start',12:'up',13:'down',14:'left',15:'right',...options.buttons}
+  const buttons={0:'a',1:'b',12:'up',13:'down',14:'left',15:'right',...options.buttons}
   const held=new Map(), active=new Set(), fingers=new Map(), clean=new AbortController()
   const listen=(target,type,fn)=>target.addEventListener(type,fn,{signal:clean.signal})
   const set=(source,name,down,point)=>{
@@ -55,8 +55,8 @@ window.TiltConsole = function(canvas, action, options={}) {
     let pad
     try{pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean)}catch{}
     for(const [i,name] of Object.entries(buttons)){
-      // The legacy cabinet mirrors A onto Start.
-      set('btn'+i,name,!!pad?.buttons[i]?.pressed&&!(i==='9'&&pad.buttons[0]?.pressed))
+      // Standard button 9 belongs to the arcade menu.
+      if(i!=='9')set('btn'+i,name,!!pad?.buttons[i]?.pressed)
     }
     const [x=0,y=0]=pad?.axes||[]
     for(const [name,v] of Object.entries({left:-x,right:x,up:-y,down:y}))set('axis'+name,name,v>.35)
