@@ -301,8 +301,7 @@ suspension. Data saver and reduced motion use still images; on slower links
 use the lite clip or poster. Attract clips never fetch game archives.
 
 Published listings use stable keyset pages of 30 entries with one metadata
-request in flight. Heavy legacy geometry/programs are omitted from the page;
-resolve exact approved detail only on Play or Remix. Existing hosted databases
+request in flight. Heavy legacy geometry/programs are omitted from the page. A settled focus may request a visual-only legacy descriptor; release it on cabinet eviction. Resolve full approved game detail only on Play or Remix. Existing hosted databases
 fall back to their previous catalog until the managed paginated RPCs are
 deployed. The staged browser code works with both. Never start multiplayer,
 score recording or account save writes while browsing.
