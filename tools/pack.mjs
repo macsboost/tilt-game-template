@@ -8,7 +8,7 @@ import { join, relative, sep, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateRawSync, crc32 } from 'node:zlib'
 import { createHash } from 'node:crypto'
-import { checkGalleryPreview, checkGalleryThumb, parseManifest, checkPreview, checkGame, checkPack } from './manifest.mjs'
+import { checkLabel, checkGalleryPreview, checkGalleryThumb, parseManifest, checkPreview, checkGame, checkPack } from './manifest.mjs'
 import { list, safePath } from './zip.mjs'
 import { inspectGlb } from './glb.mjs'
 
@@ -53,9 +53,10 @@ export function zip(files) {
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 
-export function pack(project, { checkOnly = false } = {}) {
+export function pack(project, { checkOnly = false, labels = false } = {}) {
   const path = join(project, 'tilt.json')
   const source = JSON.parse(readFileSync(path, 'utf8'))
+  if(labels)checkLabel(readFileSync(join(project,'preview','cover.webp')),readFileSync(join(project,'thumb.webp')))
   const names = { preview: source.preview?.file ?? 'preview.zip', game: source.game?.file ?? 'game.zip' }
   const built = {}
   for (const kind of ['preview', 'game']) {
@@ -136,12 +137,12 @@ export function pack(project, { checkOnly = false } = {}) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2)
   const project = args.find(a => !a.startsWith('--'))
-  if (!project || args.some(a => a.startsWith('--') && a !== '--check')) {
-    console.error('Usage: node pack.mjs <project> [--check]')
+  if (!project || args.some(a => a.startsWith('--') && a !== '--check' && a !== '--label')) {
+    console.error('Usage: node pack.mjs <project> [--check] [--label]')
     process.exit(2)
   }
   try {
-    const m = pack(project, { checkOnly: args.includes('--check') })
+    const m = pack(project, { checkOnly: args.includes('--check'), labels: args.includes('--label') })
     console.log((args.includes('--check') ? 'Verified ' : 'Packed ') + m.name + ' ' + m.version +
       ' · preview ' + m.preview.bytes.toLocaleString('en-US') + ' bytes · game ' + m.game.bytes.toLocaleString('en-US') + ' bytes' +
       (m.packs ? ' · ' + m.packs.length + ' packs ' + m.packs.reduce((n, p) => n + p.bytes, 0).toLocaleString('en-US') + ' bytes' : ''))

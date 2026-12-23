@@ -401,10 +401,16 @@ export function checkGalleryPreview(m) {
 
 // Read WebP image dimensions without decoding or loading a browser image.
 // New thumbnails are static and fit 320 x 480 in either orientation.
-export function checkGalleryThumb(bytes) {
+export function checkGalleryThumb(bytes) {return staticWebP(bytes,false)}
+export function checkLabel(cover,thumb) {
+  const master=staticWebP(cover,true),small=checkGalleryThumb(thumb)
+  check(master.width>=320&&master.width<=1024&&master.width*3===master.height*2,'Use a 2:3 cover from 320 × 480 to 1024 × 1536.')
+  check(small.width===320&&small.height===480,'Use a 320 × 480 thumbnail.')
+}
+function staticWebP(bytes,cover) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
   const tag = at => String.fromCharCode(...b.subarray(at,at+4))
-  check(b.length >= 30 && b.length <= MAX.thumb && tag(0)==='RIFF' && tag(8)==='WEBP','thumb.webp must be a valid WebP <=64 KiB.')
+  check(b.length >= 30 && b.length <= (cover?409600:MAX.thumb) && tag(0)==='RIFF' && tag(8)==='WEBP',cover?'cover.webp must be a valid WebP <=400 KiB.':'thumb.webp must be a valid WebP <=64 KiB.')
   const v = new DataView(b.buffer,b.byteOffset,b.byteLength)
   check(v.getUint32(4,true)+8===b.length,'thumb.webp RIFF size does not match.')
   let w=0,h=0,animated=false,images=0
@@ -432,6 +438,6 @@ export function checkGalleryThumb(bytes) {
     }
     at=data+size+(size&1)
   }
-  check(!animated&&images===1&&w>0&&h>0&&Math.max(w,h)<=480&&Math.min(w,h)<=320,'thumb.webp must be static and fit 320 × 480 or 480 × 320.')
+  check(!animated&&images===1&&w>0&&h>0&&(cover||Math.max(w,h)<=480&&Math.min(w,h)<=320),'thumb.webp must be static and fit 320 × 480 or 480 × 320.')
   return {width:w,height:h}
 }

@@ -353,3 +353,24 @@ worker failure fallback and a second launch.
 
 See the [worker example](https://github.com/macsboost/tilt-game-template/tree/main/starters/worker-threads)
 and [Web Workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API).
+
+## Cartridge labels and thumbnail browsing
+
+New artwork uses a single 2:3 portrait illustration with the title on the label.
+Use **Creator Studio → Artwork** to preview the label on a cartridge, grid and
+monitor. Export both static WebP files. Keep important lettering away from the
+edges. Tilt supplies the shell, review stars and Insert Coin prompt.
+
+* Put the master in `preview/cover.webp` (1024 × 1536 recommended, 400 KiB max).
+* Put `thumb.webp` (320 × 480, 64 KiB max) beside `tilt.json`. Run
+  `node tools/pack.mjs . --label` to validate the pair and stamp gallery.thumb.
+  Commit both files along with the repacked archives. Existing packages and
+  landscape artwork remain playable. Keep all separate cabinet prints.
+* Grid and 3D cartridges use only still thumbnails, with identical ratings,
+  filters and sorting. They never autoplay movies or start the game.
+* A focused arcade monitor shows the label for three seconds, then crossfades
+  into the verified gameplay clip with Insert Coin. Repeat from the label.
+  The arcade can fetch the clip during the intro. Audio respects mute and
+  autoplay settings. Moving away stops playback. On constrained connections or
+  with reduced motion the poster can stay visible. Pinball may alternate the
+  label with its animated backglass and live table instead of fetching video.
