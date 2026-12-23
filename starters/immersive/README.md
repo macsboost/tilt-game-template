@@ -28,3 +28,5 @@ Import installTiltXR from ./tilt-xr.js in your entry module. Call it once with a
 Tilt ends gallery VR before launching your isolated game. The helper checks the approved launch capability, offers Enter VR, requests a fresh session on click and handles native session end. Navigation must work without physical controller buttons. In Tilt’s VR gallery, point and pinch or face a menu target until its ring fills. Look away between choices. From ride view choose **Cabinet**, then **Menu** and **Gallery**. Keep Quest system controls available. Gameplay may still use controllers. Set `hands` to true only if the entire game supports hands through replay. Report starts, scores and completed rounds through the standard Tilt API.
 
 [Full release checklist](https://tilt-arcade.com/docs/game-format#vr-builds)
+
+If the host offers the session bridge, the helper requests the host-owned result destination after ending the game’s XR session. It never starts a second session. For legacy isolated games a new Enter VR gesture is needed to return to immersion. Use the optional multiplayer protocol documented in the root README for shared games; keep solo and screen play functional.

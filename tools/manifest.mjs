@@ -1,5 +1,7 @@
 // tilt.json, schema 3. One decoder for the packer, the registry scanner and
 // the arcade. Never spread untrusted input: every field is copied by name.
+// Version of the published schema-3 cartridge standard, not a game release.
+export const CARTRIDGE_STANDARD_VERSION = '3.1.0'
 export const MAX = {
   preview: 3 * 1024 * 1024,
   game: 50 * 1024 * 1024,
@@ -90,7 +92,7 @@ function archive(v, path, max, extra = [], ext = 'zip') {
 export function parseManifest(input, legacyCatalog = false) {
   const raw = record(input, 'tilt.json', ['schemaVersion', 'engine', 'version', 'name', 'genre', 'difficulty',
     'description', 'instructions', 'primary', 'secondary', 'discoverable', 'derivedFrom', 'cabinet', 'controls',
-    'vr', 'display', 'network', 'preview', 'game', 'attract', 'motion', 'hands', 'mouse', 'rating', 'tokens', 'store', 'packs'])
+    'vr', 'display', 'network', 'preview', 'game', 'attract', 'motion', 'hands', 'mouse', 'rating', 'tokens', 'store', 'packs', 'multiplayer', 'saveState'])
   check(raw.schemaVersion === 3 && raw.engine === 'tilt-v3', 'Use schemaVersion 3 and engine tilt-v3.')
   check(typeof raw.version === 'string' && /^(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})$/.test(raw.version), 'version must look like 1.0.0.')
   check(['Easy', 'Medium', 'Advanced', 'Expert'].includes(raw.difficulty), 'difficulty must be Easy, Medium, Advanced or Expert.')
@@ -279,6 +281,27 @@ export function parseManifest(input, legacyCatalog = false) {
   if (raw.derivedFrom !== undefined) out.derivedFrom = raw.derivedFrom
   if (attract) out.attract = attract
   if (packs) out.packs = packs
+  // Multiplayer is opt-in. The arcade owns rooms and transport, never the cartridge.
+  if (raw.multiplayer !== undefined) {
+    const multi = record(raw.multiplayer, 'multiplayer', ['protocol', 'modes', 'crossplay'])
+    check(multi.protocol === 1, 'multiplayer.protocol must be 1.')
+    check(network.length === 0, 'multiplayer uses the arcade bridge; network must be empty.')
+    check(multi.crossplay === undefined || typeof multi.crossplay === 'boolean', 'multiplayer.crossplay must be true or false.')
+    check(Array.isArray(multi.modes) && multi.modes.length >= 1 && multi.modes.length <= 8, 'multiplayer.modes lists 1 to 8 modes.')
+    const ids = new Set()
+    out.multiplayer = { protocol: 1, crossplay: multi.crossplay !== false, modes: multi.modes.map((value, i) => {
+      const at = 'multiplayer.modes[' + i + ']', mode = record(value, at, ['id', 'name', 'minPlayers', 'maxPlayers'])
+      check(typeof mode.id === 'string' && /^[a-z0-9][a-z0-9-]{0,31}$/.test(mode.id) && !ids.has(mode.id), at + '.id must be unique lowercase letters, digits or hyphens.')
+      ids.add(mode.id)
+      const minPlayers = integer(mode.minPlayers, 2, 4, at + '.minPlayers')
+      return { id: mode.id, name: label(mode.name, 32, at + '.name'), minPlayers, maxPlayers: integer(mode.maxPlayers, minPlayers, 4, at + '.maxPlayers') }
+    }) }
+  }
+  // One slot per user/game. Each cartridge declares its own save format.
+  if (raw.saveState !== undefined) {
+    const save = record(raw.saveState, 'saveState', ['version'])
+    out.saveState = { version: integer(save.version, 1, 65535, 'saveState.version') }
+  }
   // The game can be played with hands alone in VR: pinch to press, no controller buttons.
   if (raw.hands !== undefined) { check(typeof raw.hands === 'boolean', 'hands must be true or false.'); if (raw.hands) out.hands = true }
   // The game takes the mouse to look around, as a first- or third-person game does.
