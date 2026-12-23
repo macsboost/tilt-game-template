@@ -244,3 +244,26 @@ normal semantic version and immutable commit/digest. A future incompatible
 protocol can be negotiated without changing or multiplying the saved slot.
 The 64 KiB database enforcement uses the staged managed save-slot schema;
 cross-device persistence is not live until that schema and host are deployed.
+
+## Exact file limits (cartridge standard 3.1.0)
+
+| File/content | Maximum |
+|---|---:|
+| Required game.zip | 50 MiB compressed |
+| Additional asset pack ZIP | 50 MiB compressed each, up to 40 packs |
+| Core + all asset packs | 2,050 MiB compressed (~2 GiB), theoretical maximum |
+| preview.zip | 3 MiB compressed |
+| cover.webp / individual cabinet art | 400 KiB each |
+| Preview GLB model | 2 MiB each, subject to overall preview ZIP limit |
+| Optional attract.webp | 1 MiB |
+| attract.mp4 or attract.webm | 4 MiB; 20 seconds; 720 × 1280 or 1280 × 720 |
+| Expanded size / entries per ZIP | 200 MiB / 2,000 files |
+| tilt.json | 16 KiB |
+| .tilt-claim | 128 bytes |
+| Versioned saved state | 64 KiB (65,536 serialized UTF-8 bytes) per user/game on save protocol 1 |
+
+KiB = 1,024 bytes; MiB = 1,048,576 bytes. The total of all packs is a format
+ceiling, not guaranteed free storage on a headset or phone. Load large optional
+packs in background or on demand. Video is separate from both archives and is
+required for immersive VR or any non-pinball title over 10 MiB compressed core
+plus packs. All individual preview assets still must fit in the 3 MiB preview ZIP.
