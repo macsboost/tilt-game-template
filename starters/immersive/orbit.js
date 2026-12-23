@@ -37,6 +37,9 @@ gl.useProgram(program)
 const loc=name=>gl.getUniformLocation(program,name)
 const center=loc('center'),radius=loc('radius'),color=loc('color'),eye=loc('eye'),proj=loc('projection')
 const identity=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])
+// Gold disc to the right. A full ring returns to the same cabinet.
+const arcade=[1.22,.34,-2]
+let dwell=0
 const target=[0,0,-2], points=[], rays=[]
 let score=0, active=false, paused=false, elapsed=0, previous
 for(let i=0;i<8;i++) points.push([(i-3.5)*.13,-.53,-2])
@@ -52,6 +55,14 @@ function disc(p,r,a,b,c){
 function draw(time,projection,view){
   gl.uniformMatrix4fv(proj,false,projection)
   gl.uniformMatrix4fv(eye,false,view)
+  if(active){
+    disc(arcade,.19,1,.75,.06)
+    disc(arcade,.14,.02,.05,.14)
+    for(let i=0;i<Math.floor(dwell*32);i++){
+      const a=i*Math.PI/16
+      disc([arcade[0]+.17*Math.sin(a),arcade[1]+.17*Math.cos(a),-2],.022,.65,1,.24)
+    }
+  }
   if(paused){disc([0,0,-2],.31,.3,1,.6);return}
   target[0]=.65*Math.sin(time*.001)
   target[1]=.26*Math.cos(time*.0017)
@@ -88,10 +99,11 @@ installTiltXR(async session=>{
   const space=await session.requestReferenceSpace('local')
   const layer=new XRWebGLLayer(session,gl)
   session.updateRenderState({baseLayer:layer})
+  let since
   active=true
   previous=undefined
   session.addEventListener('visibilitychange',()=>{
-    if(session.visibilityState!=='visible'){paused=true;previous=undefined;rays.length=0}
+    if(session.visibilityState!=='visible'){since=undefined;dwell=0;paused=true;previous=undefined;rays.length=0}
   })
   session.addEventListener('select',e=>{
     if(!active||session.visibilityState!=='visible')return
@@ -106,7 +118,14 @@ installTiltXR(async session=>{
     if(!active)return
     session.requestAnimationFrame(frame)
     const pose=f.getViewerPose(space)
-    if(!pose||session.visibilityState!=='visible'){previous=undefined;return}
+    if(!pose||session.visibilityState!=='visible'){since=undefined;dwell=0;previous=undefined;return}
+    const m=pose.transform.matrix
+    const depth=m[14]-arcade[2]
+    const looking=m[10]>.1&&depth>0&&Math.hypot(m[12]-depth*m[8]/m[10]-arcade[0],m[13]-depth*m[9]/m[10]-arcade[1])<.19
+    if(!looking||time-previous>500)since=undefined
+    if(looking)since??=time
+    dwell=looking?(time-since)/1500:0
+    if(dwell>=1){session.end().catch(()=>{since=undefined});return}
     if(!paused&&previous!==undefined)elapsed+=time-previous
     previous=time
     rays.length=0

@@ -125,3 +125,11 @@ For schema 3 releases, include a short gameplay video with sound for immersive V
 Place **attract.mp4** or **attract.webm** beside **tilt.json**. Keep the clip outside both archives. Use actual gameplay and game audio. Aim for a seamless 10–15 second vertical loop. The limits are 4 MiB, 20 seconds and 720 × 1280 pixels (either orientation). MP4 with H.264 and AAC at 24 fps works well. Match the monitor when possible. For 9:16 footage keep important action near the center. Leave out external links, embedded players and coin text.
 
 Run `node tools/pack.mjs .` and commit the clip with the release. The packer writes the file name, byte count and SHA-256 under `attract`. Keep the cover for loading and fallback. Tilt verifies the focused clip after an 800 ms stop and draws **Insert Coin** in the center of the monitor. Play stays free. Audio follows arcade sound settings and may need a tap or controller selection. Scrolling, opening the menu and starting a game stop playback. Reduced motion keeps the poster.
+
+## Return to Arcade
+
+Reserve Menu for navigation. Tap Menu or Pause, tap Escape, or press Menu / Options on a standard gamepad to open the menu. Hold any of these for **1.5 seconds** to return directly to the selected machine. A press shorter than 350 ms counts as a tap. Release after the progress indicator starts filling to cancel the return. Moving off the control, losing focus, or disconnecting also cancels. Do not use standard gamepad button 9 for gameplay.
+
+On Quest, pinch and hold Menu or face the Arcade target for 1.5 seconds. Keep the native system menu available. No physical controller button is required for navigation. The arcade handles cabinet controls. A separate immersive session owns its scene and must provide a visible 1.5-second return target with progress, cancel on tracking loss, end its session, and call `window.tilt.exit()` once on session end.
+
+Test short taps, early release, a full hold, and a second launch. Check that play and sound stop, held input clears, unfinished scores stay out of completed results, and the same machine is selected. Studio previews return to Studio.

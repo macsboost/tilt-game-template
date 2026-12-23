@@ -1,6 +1,6 @@
 # Orbit Pop · WebXR starter
 
-Aim and pinch or use a controller trigger to hit the moving pink target eight times. On screen, tap or click it. After a headset interruption, select the green disc to resume. Use the headset’s native Exit VR action to return to the selected cabinet.
+Aim and pinch or use a controller trigger to hit the moving pink target eight times. On screen, tap or click it. After a headset interruption, select the green disc to resume. Face the gold ring to the right for 1.5 seconds or use the headset’s native Exit VR action to return to the selected cabinet.
 
 ## Build a game
 
