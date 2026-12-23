@@ -4,7 +4,7 @@ name: Release to Tilt Arcade
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'preview/**', 'packs/**', 'tilt.json']
+    paths: ['src/**', 'preview/**', 'packs/**', 'thumb.webp', 'attract-lite.mp4', 'attract-lite.webm', 'attract.mp4', 'attract.webm', 'tilt.json']
   workflow_dispatch:
 permissions:
   contents: write

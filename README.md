@@ -134,7 +134,7 @@ On Quest, pinch and hold Menu or face the Arcade target for 1.5 seconds. Keep th
 
 Test short taps, early release, a full hold, and a second launch. Check that play and sound stop, held input clears, unfinished scores stay out of completed results, and the same machine is selected. Studio previews return to Studio.
 
-## Cartridge standard 3.1.0: arcade-managed return and multiplayer (session bridge 1)
+## Cartridge standard 3.2.0: arcade-managed return and multiplayer (session bridge 1)
 
 The schema-3 cartridge remains self-contained and playable solo. The optional
 session bridge is feature-detected: old arcade builds keep their existing menu
@@ -245,7 +245,7 @@ protocol can be negotiated without changing or multiplying the saved slot.
 The 64 KiB database enforcement uses the staged managed save-slot schema;
 cross-device persistence is not live until that schema and host are deployed.
 
-## Exact file limits (cartridge standard 3.1.0)
+## Exact file limits (cartridge standard 3.2.0)
 
 | File/content | Maximum |
 |---|---:|
@@ -267,3 +267,46 @@ ceiling, not guaranteed free storage on a headset or phone. Load large optional
 packs in background or on demand. Video is separate from both archives and is
 required for immersive VR or any non-pinball title over 10 MiB compressed core
 plus packs. All individual preview assets still must fit in the 3 MiB preview ZIP.
+
+## Adaptive gallery: cartridge standard 3.2.0
+
+Keep schema 3, tilt-v3, game archives and release semver unchanged. The creator
+can opt into separate, pinned browse assets at the repository root:
+
+| Asset | Maximum | When used |
+|---|---:|---|
+| thumb.webp | 64 KiB; static WebP, 320 × 480 or 480 × 320 | Visible cards and nearby stock cabinets |
+| attract-lite.mp4 / attract-lite.webm | 512 KiB; max 12 s, 360 × 640 or 640 × 360 | Settled cabinet on a compact/normal link |
+| preview.zip | Existing 3 MiB cap | Selected cabinet details, model and artwork |
+| attract.mp4 / attract.webm | Existing 4 MiB, 20 s, 720 × 1280 cap | Deliberate inspection or fast connection |
+| game.zip and packs | Existing 50 MiB each and 40 extra packs | Explicit Play only; start/background/demand |
+
+The packer automatically stamps root thumb.webp and attract-lite.mp4 or .webm
+when supplied. These files are outside both ZIP archives. The optional
+`gallery.thumb` and `gallery.lite` descriptors each contain file, bytes and
+SHA-256, verified at review and again during loading. Keep the full cover and
+required gameplay clip in the existing locations. Older releases without a
+thumbnail keep their generated stock cabinet or tiny existing preview, with
+full detail available on focus; no mandatory re-release.
+
+Only the selected settled cabinet requests details or video. Quick scrolling
+shows thumbnails and stock cabinet geometry; losing focus cancels queued or
+active details. Prioritize the selected title and direction of travel. The
+arcade schedules at most two browse transfers at a time, reuses verified bytes
+by content digest (even across releases), and bounds its byte cache to 8 MiB
+on compact/slow devices and 24 MiB otherwise. A verified digest-keyed browser disk cache is also bounded to 32 MiB on compact/slow devices or 96 MiB otherwise; it may be unavailable in private browsing. Only two detailed cabinet
+surfaces are retained in the seven-cabinet rack; reclaim object URLs and GPU
+resources on eviction. Audio/video stop on departure, hide, play and gallery
+suspension. Data saver and reduced motion use still images; on slower links
+use the lite clip or poster. Attract clips never fetch game archives.
+
+Published listings use stable keyset pages of 30 entries with one metadata
+request in flight. Heavy legacy geometry/programs are omitted from the page;
+resolve exact approved detail only on Play or Remix. Existing hosted databases
+fall back to their previous catalog until the managed paginated RPCs are
+deployed. The staged browser code works with both. Never start multiplayer,
+score recording or account save writes while browsing.
+
+A cold synthetic walk through 100 distinct thumbnails plus five low-size
+focused clips is bounded by 8.75 MiB before optional detailed artwork and
+base app resources. Actual game transfer requires a deliberate Play command.

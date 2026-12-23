@@ -88,9 +88,11 @@ On Quest, pinch and hold Menu or face the Arcade target for 1.5 seconds. Keep th
 
 Test short taps, early release, a full hold, and a second launch. Check that play and sound stop, held input clears, unfinished scores stay out of completed results, and the same machine is selected. Studio previews return to Studio.
 
-### Cartridge standard 3.1.0: opt-in arcade session bridge
+### Cartridge standard 3.2.0: opt-in arcade session bridge
 
 - Keep schema 3 and solo play working; check `window.tilt?.multiplayer?.available` after init. Multiplayer needs the optional manifest protocol 1 and declared modes (2–4 players); leave `network: []`. No arbitrary sockets, external matchmaking, or account identity. See README's session bridge section.
 - Only the host-designated peer resolves shared game rules. Validate all peer data and bound reliable/realtime messages. Use status events to stop or mark incomplete on disconnect; do not fabricate rankings or trust a peer-reported score for paid awards.
 - Arcade owns navigation and tickets. Record completion through gameOver once; end an independent immersive session on the 1.5-second hold, then use returnToArcade or exit on session end. Do not open a second XR session or the arcade parent's window. Preserve native system exit. The full VR cabinet return and multiplayer lobby are host capabilities, not game promises.
 - Version save data with `saveState.version` (default 1); read `tilt.savedVersion` and migrate before saving. Keep one slot per game/player, never separate slots per release or mode. No payload above 65,536 UTF-8 bytes. Older hosts negotiate 16 KiB.
+
+- Optional adaptive browse assets: root thumb.webp (static WebP ≤64 KiB, ≤320 × 480 in either orientation) and attract-lite.mp4 or .webm (≤512 KiB, ≤12 s, ≤360 × 640 either orientation). Packer stamps gallery.thumb and gallery.lite; never put them inside game.zip. Keep required full gameplay video, existing game archive limits, and solo fallback. The gallery loads thumbnail/stock cabinet while scrolling; actual gameplay only on Play.

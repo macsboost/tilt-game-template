@@ -8,7 +8,7 @@ import { join, relative, sep, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateRawSync, crc32 } from 'node:zlib'
 import { createHash } from 'node:crypto'
-import { checkGalleryPreview, parseManifest, checkPreview, checkGame, checkPack } from './manifest.mjs'
+import { checkGalleryPreview, checkGalleryThumb, parseManifest, checkPreview, checkGame, checkPack } from './manifest.mjs'
 import { list, safePath } from './zip.mjs'
 import { inspectGlb } from './glb.mjs'
 
@@ -77,6 +77,20 @@ export function pack(project, { checkOnly = false } = {}) {
     const bytes = readFileSync(join(project, clip))
     next.attract = { file: clip, bytes: bytes.length, sha256: digest(bytes) }
   }
+  // Optional separately pinned browse assets; never in either ZIP.
+  const thumb = source.gallery?.thumb?.file ?? (existsSync(join(project,'thumb.webp')) ? 'thumb.webp' : undefined)
+  const lite = source.gallery?.lite?.file ?? ['attract-lite.mp4','attract-lite.webm'].find(name=>existsSync(join(project,name)))
+  const gallery = {}
+  for(const [kind,file] of [['thumb',thumb],['lite',lite]]){
+    if(!file)continue
+    if(kind==='thumb'&&file!=='thumb.webp'||kind==='lite'&&!['attract-lite.mp4','attract-lite.webm'].includes(file))throw Error('Invalid gallery asset file name.')
+    const bytes=readFileSync(join(project,file))
+    if(kind==='thumb')checkGalleryThumb(bytes)
+    gallery[kind]={file,bytes:bytes.length,sha256:digest(bytes)}
+    if(checkOnly && (source.gallery?.[kind]?.bytes!==bytes.length||source.gallery?.[kind]?.sha256!==gallery[kind].sha256))
+      throw Error('tilt.json gallery.'+kind+' does not match '+file+'. Run packer again.')
+  }
+  if(Object.keys(gallery).length)next.gallery=gallery
   // Asset packs: each folder packs/<name>/ becomes pack-<name>.zip, at most 50 MiB.
   // A pack keeps its "when" from tilt.json; a new folder starts as "start".
   const folders = existsSync(join(project, 'packs')) ? readdirSync(join(project, 'packs')).filter(n => !n.startsWith('.') && statSync(join(project, 'packs', n)).isDirectory()).sort() : []

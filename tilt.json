@@ -36,5 +36,12 @@
     "bytes": 5012,
     "sha256": "37b482cfd2a85b642a823e02277ebaf322c1d2495a7dcc474abdf456b103ec96",
     "entry": "index.html"
+  },
+  "gallery": {
+    "thumb": {
+      "file": "thumb.webp",
+      "bytes": 1064,
+      "sha256": "f377676364ce29794f8a43d852ab2575bba04773e7bac6f5e6f78d12ee61f650"
+    }
   }
 }
