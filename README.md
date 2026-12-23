@@ -309,3 +309,47 @@ score recording or account save writes while browsing.
 A cold synthetic walk through 100 distinct thumbnails plus five low-size
 focused clips is bounded by 8.75 MiB before optional detailed artwork and
 base app resources. Actual game transfer requires a deliberate Play command.
+
+## Cartridge standard 3.3.0: dedicated game workers
+
+Schema 3 and all file limits remain unchanged. Cabinet, phone, desktop and
+immersive VR cartridges may now explicitly use **dedicated Web Workers** for
+CPU-heavy physics, AI, navigation and asset preparation. Package each worker
+script and its imports in the pinned, digest-checked `game.zip` (or a loaded
+asset pack). No worker or game code starts while the player browses a cabinet.
+
+Use `window.tilt?.threads` (protocol 1) in an arcade; outside the arcade or
+on a host without the helper, use a single-threaded fallback. The helper
+limits managed workers to one on phones, up to two in VR and up to four on
+desktop, reserving a logical core when the browser reports it. Its
+`available`, `maxWorkers` and `active` values are advisory to a game; a native
+Worker constructor may be used, but it must follow the same lifecycle.
+`create('./simulation.worker.mjs', { type: 'module' })` returns a Worker
+or null. It only accepts packaged .js/.mjs paths under the currently
+running cartridge. A worker load can fail asynchronously: handle its
+`error` and a response timeout, stop it, and continue the simulation locally.
+`stop(worker)` frees its slot. Managed workers receive
+`{ tiltThread: 1, type: 'pause' | 'resume' }`; stop producing new work on pause
+and do not queue unlimited frames. Managed workers terminate on pagehide
+or arcade return (session bridge 1); unmanaged workers are the creator's
+responsibility.
+
+Keep WebXR pose sampling, frame submission, audio, controls and the Tilt
+score/save/return bridge on the main thread. Workers exchange bounded
+snapshots via postMessage, with transferable ArrayBuffers where appropriate.
+Do not block a headset frame waiting for a worker. Drop stale results, carry
+the latest valid state, and fall back after worker failure. No worker receives
+an arcade account token or a new network permission: script responses enforce
+the same approved host allowlist as game documents.
+
+**Not shared-memory threads:** this format does not negotiate cross-origin
+isolation and does not promise SharedArrayBuffer, WebAssembly pthreads or
+threaded Unity/Godot exports. Use their single-threaded export plus ordinary
+message-passing workers where supported. `tilt.threads.sharedMemory` is false.
+No change to GitHub size limits, approval, scoring, or the 1.5-second return.
+Test a game in a desktop cabinet, mobile screen mode, and a physical Quest
+immersive session; check hand/controller tracking, pause, visible return,
+worker failure fallback and a second launch.
+
+See the [worker example](https://github.com/macsboost/tilt-game-template/tree/main/starters/worker-threads)
+and [Web Workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API).
