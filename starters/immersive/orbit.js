@@ -38,7 +38,7 @@ const loc=name=>gl.getUniformLocation(program,name)
 const center=loc('center'),radius=loc('radius'),color=loc('color'),eye=loc('eye'),proj=loc('projection')
 const identity=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])
 const target=[0,0,-2], points=[], rays=[]
-let score=0, active=false
+let score=0, active=false, paused=false, elapsed=0, previous
 for(let i=0;i<8;i++) points.push([(i-3.5)*.13,-.53,-2])
 function hit(){
   if(score===8)return
@@ -52,6 +52,7 @@ function disc(p,r,a,b,c){
 function draw(time,projection,view){
   gl.uniformMatrix4fv(proj,false,projection)
   gl.uniformMatrix4fv(eye,false,view)
+  if(paused){disc([0,0,-2],.31,.3,1,.6);return}
   target[0]=.65*Math.sin(time*.001)
   target[1]=.26*Math.cos(time*.0017)
   for(let i=0;i<8;i++)disc(points[i],.046,.2,i<score?1:.28,.65)
@@ -88,15 +89,26 @@ installTiltXR(async session=>{
   const layer=new XRWebGLLayer(session,gl)
   session.updateRenderState({baseLayer:layer})
   active=true
+  previous=undefined
+  session.addEventListener('visibilitychange',()=>{
+    if(session.visibilityState!=='visible'){paused=true;previous=undefined;rays.length=0}
+  })
   session.addEventListener('select',e=>{
+    if(!active||session.visibilityState!=='visible')return
     const p=aim(e.frame,e.inputSource,space)
+    if(paused){
+      if(p&&Math.hypot(p[0],p[1])<.31)paused=false
+      return
+    }
     if(p&&Math.hypot(p[0]-target[0],p[1]-target[1])<.18)hit()
   })
   function frame(time,f){
     if(!active)return
     session.requestAnimationFrame(frame)
     const pose=f.getViewerPose(space)
-    if(!pose||session.visibilityState!=='visible')return
+    if(!pose||session.visibilityState!=='visible'){previous=undefined;return}
+    if(!paused&&previous!==undefined)elapsed+=time-previous
+    previous=time
     rays.length=0
     for(const source of session.inputSources){
       const p=aim(f,source,space)
@@ -106,9 +118,9 @@ installTiltXR(async session=>{
     for(const v of pose.views){
       const rect=layer.getViewport(v)
       gl.viewport(rect.x,rect.y,rect.width,rect.height)
-      draw(time,v.projectionMatrix,v.transform.inverse.matrix)
+      draw(elapsed,v.projectionMatrix,v.transform.inverse.matrix)
     }
   }
   session.requestAnimationFrame(frame)
-  return ()=>{active=false;rays.length=0;requestAnimationFrame(screen)}
+  return ()=>{active=false;paused=false;rays.length=0;requestAnimationFrame(screen)}
 })

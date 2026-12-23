@@ -1,6 +1,6 @@
 # Orbit Pop · WebXR starter
 
-Aim with either controller and squeeze the trigger to hit the moving pink target eight times. On screen, tap or click it. Hold B or Y to leave VR.
+Aim and pinch or use a controller trigger to hit the moving pink target eight times. On screen, tap or click it. After a headset interruption, select the green disc to resume. Use the headset’s native Exit VR action to return to the selected cabinet.
 
 ## Build a game
 
@@ -25,6 +25,6 @@ Record a gameplay clip with audio before packing. Include attract.mp4 or attract
 
 Import installTiltXR from ./tilt-xr.js in your entry module. Call it once with an async function accepting the session. Set up your reference space, renderer and tracked controls there. Return a function to stop audio, release resources and restore screen play. See orbit.js for a WebGL2 example. Bundle all dependencies locally.
 
-Tilt ends gallery VR before launching your isolated game. The helper checks the approved launch capability, offers Enter VR, requests a fresh session on click and handles B/Y and system exit. Add an in-scene exit for hand-only play. Report starts, scores and completed rounds through the standard Tilt API.
+Tilt ends gallery VR before launching your isolated game. The helper checks the approved launch capability, offers Enter VR, requests a fresh session on click and handles native session end. Navigation must work without physical controller buttons. In Tilt’s VR gallery, point and pinch or face a menu target until its ring fills. Look away between choices. From ride view choose **Cabinet**, then **Menu** and **Gallery**. Keep Quest system controls available. Gameplay may still use controllers. Set `hands` to true only if the entire game supports hands through replay. Report starts, scores and completed rounds through the standard Tilt API.
 
 [Full release checklist](https://tilt-arcade.com/docs/game-format#vr-builds)

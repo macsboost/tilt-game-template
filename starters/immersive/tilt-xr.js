@@ -19,7 +19,7 @@ export function installTiltXR(start) {
   button.onclick = async () => {
     if (button.disabled) return
     button.disabled = true
-    let session, cleanup, ended = false, since = null
+    let session, cleanup, ended = false
     const finish = () => {
       if (ended) return
       ended = true
@@ -34,24 +34,7 @@ export function installTiltXR(start) {
       session = await navigator.xr.requestSession('immersive-vr', {optionalFeatures:['local-floor','hand-tracking']})
       session.addEventListener('end', finish, {once:true})
       button.hidden = true
-      function watch(time) {
-        if (ended) return
-        let back = false
-        if (session.visibilityState === 'visible') {
-          for (const source of session.inputSources) {
-            if (source.gamepad?.buttons[5]?.pressed) back = true
-          }
-        }
-        if (!back) since = null
-        else if (since == null) since = time
-        else if (time - since >= 1100) {
-          session.end().catch(finish)
-          return
-        }
-        session.requestAnimationFrame(watch)
-      }
-      session.addEventListener('visibilitychange', () => { since = null })
-      session.requestAnimationFrame(watch)
+      // The headset owns its system menu. Its end event restores the cabinet.
       const dispose = await start(session)
       if (typeof dispose === 'function') {
         if (ended) dispose()
