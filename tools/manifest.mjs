@@ -1,7 +1,7 @@
 // tilt.json, schema 3. One decoder for the packer, the registry scanner and
 // the arcade. Never spread untrusted input: every field is copied by name.
 // Version of the published schema-3 cartridge standard, not a game release.
-export const CARTRIDGE_STANDARD_VERSION = '3.3.0'
+export const CARTRIDGE_STANDARD_VERSION = '3.4.0'
 export const MAX = {
   preview: 3 * 1024 * 1024,
   game: 50 * 1024 * 1024,
@@ -440,4 +440,17 @@ function staticWebP(bytes,cover) {
   }
   check(!animated&&images===1&&w>0&&h>0&&(cover||Math.max(w,h)<=480&&Math.min(w,h)<=320),'thumb.webp must be static and fit 320 × 480 or 480 × 320.')
   return {width:w,height:h}
+}
+
+// Advisory only. The registry never runs uploaded game code or infers
+// gameplay from a manifest. Show the same checks in Studio and the CLI.
+export function consoleChecks(m) {
+  const {width,height}=m.cabinet.screen
+  const checks=[
+    ['Display',Math.max(width/height,height/width)<=2.5,'Check letterboxing and pointer alignment at '+width+' × '+height+'.'],
+    ['Controls',!!m.instructions?.trim(),'Explain Start, primary, secondary and replay in instructions.'],
+    ['Deck',m.controls.buttons.length<=2,'Provide a reachable alternative for actions beyond A and B.'],
+    ['Headset',m.vr!=='immersive','Test the reviewed session on hardware, including denial and return.']
+  ]
+  return checks.map(([label,ok,help])=>({label,status:ok?'PASS':'WARNING',help:ok?'Declaration checked.':help}))
 }

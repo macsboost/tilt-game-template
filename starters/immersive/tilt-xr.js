@@ -6,10 +6,15 @@ export function installTiltXR(start) {
   button.type = 'button'
   button.textContent = 'Enter VR'
   button.style.cssText = 'position:fixed;top:5%;left:50%;transform:translateX(-50%);padding:16px 28px;border:0;border-radius:14px;background:#cefa56;color:#092132;font:bold 20px system-ui;z-index:1000'
+  let attempted=false
   function offer() {
     // Local HTTPS testing also works outside the arcade.
     if (tilt ? tilt.capabilities?.immersive === true : window === window.top && navigator.xr) {
       document.body.append(button)
+      if(navigator.xr&&tilt?.capabilities?.immersive===true&&navigator.userActivation?.isActive&&!attempted){
+        attempted=true
+        button.click()
+      }
       if (!navigator.xr) {
         button.textContent = 'VR unavailable · Play on screen'
         button.onclick = () => button.remove()
@@ -49,5 +54,6 @@ export function installTiltXR(start) {
     }
   }
   tilt?.on('init', offer)
+  tilt?.on('capabilities',()=>{if(tilt.capabilities?.immersive)offer();else button.remove()})
   offer()
 }

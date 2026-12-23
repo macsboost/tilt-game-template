@@ -45,6 +45,7 @@ let score=0, active=false, paused=false, elapsed=0, previous
 for(let i=0;i<8;i++) points.push([(i-3.5)*.13,-.53,-2])
 function hit(){
   if(score===8)return
+  if(!score)window.tilt?.start()
   score++
   window.tilt?.score(score*100)
   if(score===8)window.tilt?.gameOver(800)
@@ -79,6 +80,7 @@ function screen(time){
   if(active)return
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);clear()
   draw(time,identity,flat)
+  disc(cursor,.035,1,1,1)
   requestAnimationFrame(screen)
 }
 const flat=identity.slice()
@@ -88,6 +90,15 @@ canvas.onpointerdown=e=>{
   const r=canvas.getBoundingClientRect()
   if(Math.hypot(2*(e.clientX-r.left)/r.width-1-target[0],1-2*(e.clientY-r.top)/r.height-target[1])<.18)hit()
 }
+const cursor=[0,0,-2]
+addEventListener('keydown',e=>{
+  if(active)return
+  const dx=Number(e.code==='ArrowRight')-Number(e.code==='ArrowLeft')
+  const dy=Number(e.code==='ArrowUp')-Number(e.code==='ArrowDown')
+  cursor[0]=Math.max(-1,Math.min(1,cursor[0]+dx*.09))
+  cursor[1]=Math.max(-1,Math.min(1,cursor[1]+dy*.09))
+  if(!e.repeat&&['Space','Enter'].includes(e.code)&&Math.hypot(cursor[0]-target[0],cursor[1]-target[1])<.18)hit()
+})
 requestAnimationFrame(screen)
 function aim(frame,source,space){
   const m=frame.getPose(source.targetRaySpace,space)?.transform.matrix

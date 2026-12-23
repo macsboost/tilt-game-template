@@ -8,7 +8,7 @@ import { join, relative, sep, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { deflateRawSync, crc32 } from 'node:zlib'
 import { createHash } from 'node:crypto'
-import { checkLabel, checkGalleryPreview, checkGalleryThumb, parseManifest, checkPreview, checkGame, checkPack } from './manifest.mjs'
+import { consoleChecks, checkLabel, checkGalleryPreview, checkGalleryThumb, parseManifest, checkPreview, checkGame, checkPack } from './manifest.mjs'
 import { list, safePath } from './zip.mjs'
 import { inspectGlb } from './glb.mjs'
 
@@ -143,6 +143,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   try {
     const m = pack(project, { checkOnly: args.includes('--check'), labels: args.includes('--label') })
+    for(const c of consoleChecks(m))if(c.status==="WARNING")console.warn(c.label+" · "+c.help)
     console.log((args.includes('--check') ? 'Verified ' : 'Packed ') + m.name + ' ' + m.version +
       ' · preview ' + m.preview.bytes.toLocaleString('en-US') + ' bytes · game ' + m.game.bytes.toLocaleString('en-US') + ' bytes' +
       (m.packs ? ' · ' + m.packs.length + ' packs ' + m.packs.reduce((n, p) => n + p.bytes, 0).toLocaleString('en-US') + ' bytes' : ''))

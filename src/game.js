@@ -13,7 +13,7 @@ async function sound() {
 }
 function press() {
   sound()
-  if (game.over) return
+  if (game.over) Object.assign(game,{score:0,hits:0,angle:0,over:false,started:false})
   if (!game.started) { game.started = true; tilt?.start(); return }
   const near = Math.abs(Math.sin(game.angle)) < 0.25 && Math.cos(game.angle) > 0
   if (near) {
@@ -23,15 +23,17 @@ function press() {
   tilt?.score(game.score)
   if (game.hits >= 10) { game.over = true; tilt?.gameOver(game.score) }
 }
-addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat) press() })
-canvas.addEventListener('pointerdown', press)
-let lastA = false, before = 0
+const deck=TiltConsole(canvas,(name,down)=>{
+  if(down&&(name==='a'||name==='start'))press()
+})
+let before=0
 function frame(now) {
   const dt = Math.min(0.1, (now - before) / 1000 || 0)
   before = now
-  const a = !!navigator.getGamepads?.()[0]?.buttons[0]?.pressed
-  if (a && !lastA) press()
-  lastA = a
+  deck.poll()
+  deck.compose(draw)
+  requestAnimationFrame(frame)
+  function draw(c){
   if (game.started && !game.over) game.angle += dt * (2 + game.hits * 0.3)
   game.flash = Math.max(0, game.flash - dt * 3)
   c.fillStyle = '#080c22'; c.fillRect(0, 0, 1280, 720)
@@ -39,7 +41,7 @@ function frame(now) {
   c.fillStyle = game.flash ? '#ffffff' : '#90ffb7'; c.fillRect(820, 300, 60, 60)
   c.fillStyle = '#ffffff'; c.beginPath(); c.arc(640 + Math.cos(game.angle) * 200, 330 + Math.sin(game.angle) * 200, 24, 0, Math.PI * 2); c.fill()
   c.textAlign = 'center'; c.font = 'bold 54px sans-serif'
-  c.fillText(game.over ? 'FINAL ' + game.score : game.started ? String(game.score) : 'PRESS SPACE OR TAP', 640, 660)
-  requestAnimationFrame(frame)
+  c.fillText(game.over ? 'FINAL ' + game.score + ' · A TO REPLAY' : game.started ? String(game.score) : 'A / SPACE / TAP TO START', 640, 660)
+  }
 }
 requestAnimationFrame(frame)
