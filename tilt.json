@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "engine": "tilt-v3",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "name": "My Arcade Game",
   "genre": "Arcade",
   "difficulty": "Easy",
@@ -33,8 +33,8 @@
   },
   "game": {
     "file": "game.zip",
-    "bytes": 5012,
-    "sha256": "37b482cfd2a85b642a823e02277ebaf322c1d2495a7dcc474abdf456b103ec96",
+    "bytes": 6742,
+    "sha256": "24787e47f99a0b77e87f1e1d806e893b8f3114bfaec29462d977f1806ff302a0",
     "entry": "index.html"
   },
   "gallery": {
