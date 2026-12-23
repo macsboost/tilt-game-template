@@ -30,3 +30,7 @@ Tilt ends gallery VR before launching your isolated game. The helper checks the 
 [Full release checklist](https://tilt-arcade.com/docs/game-format#vr-builds)
 
 If the host offers the session bridge, the helper requests the host-owned result destination after ending the game’s XR session. It never starts a second session. For legacy isolated games a new Enter VR gesture is needed to return to immersion. Use the optional multiplayer protocol documented in the root README for shared games; keep solo and screen play functional.
+
+## Dedicated simulation workers (3.3.0)
+
+For CPU-heavy simulation, copy the [worker-thread example](../worker-threads/) into your game and keep WebXR input, tracking and render submission on the main thread. Do not wait for worker replies in XR frames; retain a single-threaded fallback and stop managed workers on arcade return. SharedArrayBuffer and WebAssembly pthreads are not supported by the current embedded shell.

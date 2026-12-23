@@ -96,3 +96,10 @@ Test short taps, early release, a full hold, and a second launch. Check that pla
 - Version save data with `saveState.version` (default 1); read `tilt.savedVersion` and migrate before saving. Keep one slot per game/player, never separate slots per release or mode. No payload above 65,536 UTF-8 bytes. Older hosts negotiate 16 KiB.
 
 - Optional adaptive browse assets: root thumb.webp (static WebP ≤64 KiB, ≤320 × 480 in either orientation) and attract-lite.mp4 or .webm (≤512 KiB, ≤12 s, ≤360 × 640 either orientation). Packer stamps gallery.thumb and gallery.lite; never put them inside game.zip. Keep required full gameplay video, existing game archive limits, and solo fallback. The gallery loads thumbnail/stock cabinet while scrolling; actual gameplay only on Play.
+
+### Cartridge standard 3.3.0: background simulation workers
+
+- Dedicated Web Workers are supported in packaged, reviewed schema-3 games. Keep them within `src/` or a loaded pack; no remote workers or new network privileges.
+- Feature-detect `window.tilt?.threads?.available`; use `tilt.threads.create('./simulation.worker.mjs', { type: 'module' })` and `tilt.threads.stop(worker)`. Respect its reported worker budget; handle null, async errors and timeouts with single-thread fallback.
+- Keep XR tracking/rendering, audio, inputs and Tilt bridge calls on the main thread; send bounded messages or transfer buffers. Pause work on `{ tiltThread: 1, type: 'pause' }` and resume on `resume`; terminate on return/unload. Never start a gameplay worker while browsing.
+- No SharedArrayBuffer or WebAssembly pthreads: the embedded frame is not cross-origin isolated. Use ordinary dedicated workers or single-thread exports. Test desktop, mobile and real Quest before claiming compatibility.
