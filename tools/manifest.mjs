@@ -1,7 +1,7 @@
 // tilt.json, schema 3. One decoder for the packer, the registry scanner and
 // the arcade. Never spread untrusted input: every field is copied by name.
 // Version of the published schema-3 cartridge standard, not a game release.
-export const CARTRIDGE_STANDARD_VERSION = '3.6.0'
+export const CARTRIDGE_STANDARD_VERSION = '3.7.0'
 export const MAX = {
   preview: 3 * 1024 * 1024,
   game: 50 * 1024 * 1024,
