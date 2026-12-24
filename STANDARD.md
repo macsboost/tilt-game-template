@@ -1,4 +1,24 @@
-## Tilt Arcade Cartridge Standard 3.4.0
+## Tilt Arcade Cartridge Standard 3.6.0
+
+### AI publishing quick start
+
+When asked to publish or submit a game to Tilt Arcade, use **Protected** for a new schema 3 web game. An authorized coding assistant can do the release work in a cloud workspace while the creator uses a phone. Start with [the builder instructions](https://tilt-arcade.com/agents.md) and [the publishing workflow](https://tilt-arcade.com/skill.md).
+
+1. **Identify the project.** For updates, use the existing account, public repository name, private project and local receipt. For a new game, work in a private copy of the [starter](https://github.com/macsboost/tilt-game-template). Never push source to a public template unless the owner explicitly chooses Open. For a legacy `machine.json` table, follow [the Studio export guide](https://tilt-arcade.com/publish) instead.
+2. **Check the build.** Never run project-supplied tooling with credentials. Use the trusted starter packer. From the folder containing `tilt.json`, `src/index.html` and `preview/`, run `node tools/pack.mjs .` then `node tools/pack.mjs . --check` in the private starter. Test a round, controls, pause and return. Check the age declaration, artwork and gameplay clip. Remove cartridge ads and trackers. Keep the plain ZIP private.
+3. **Publish with permission.** Use Node 22+ and an authenticated GitHub CLI. Check `gh auth status` privately. Download [tilt-publish.mjs](https://tilt-arcade.com/arcade/tilt-publish.mjs) beside `tilt.json`. Replace `my-game` with the approved repository name. After the owner authorizes publishing, run `node tilt-publish.mjs my-game --publish`. This creates private `my-game-source` and public `my-game` with encrypted gameplay, public previews and metadata. Keep `.tilt-my-game.json` privately for updates. If tools or authorization are missing, return a private project and explain the missing step. Never request tokens in chat or switch to Open on failure.
+4. **Verify the release.** Check the latest stable GitHub release and play the actual game at `https://tilt-arcade.com/p/OWNER/REPO`. Use the public cartridge repository. Give the owner the helper’s prefilled link `https://tilt-arcade.com/?studio=github&repo=OWNER/REPO`. An Instant Play link alone does not submit a cabinet.
+5. **Submit for review.** The signed-in adult publisher confirms rights, selects the age level when prompted and gets a claim code for a first listing. With authorization, commit only that code in `.tilt-claim` at the public repository root within seven days. Rerun the helper from the same private folder to include the proof in a new release. Check **Your releases** for the scan and human review outcome. For an already claimed repository, reuse the existing listing.
+6. **Report the actual outcome.** Return the repository, version, commit, tested play link, Studio link, tests and any remaining action. Distinguish built, released, awaiting claim, in review and approved. Never promise a listing until confirmed.
+
+### Direct submission · metadata only
+
+**The creator hosts the files.** Keep project files in the creator’s workspace or private Drive. The creator’s GitHub repositories hold private source and public encrypted releases. The player downloads archives from GitHub. Tilt handles listing metadata, key delivery, checks and approval. Never upload source, ZIPs, Drive URLs or GitHub credentials to Tilt’s submission API.
+
+- First setup on a phone works through the prefilled Studio link above. The owner can register the intended public repo before publishing. In Your releases, open AI publishing access and create a 30-day, single-project grant. Store it as `TILT_PUBLISH_TOKEN` in the authorized runner’s secret manager. Revoke or replace it in Studio. Never paste a token into chat or project files.
+- On that runner use `node tilt-publish.mjs my-game --check` for local preflight. With publication and submission permission use `node tilt-publish.mjs my-game --publish --submit`. This retrieves the claim, preserves it on the public release and requests a scan. Omit --submit to release without a new scan request. Keep the existing local receipt. For releases with a backup on the private source repo, append --recover on a new runner with the current source. Never re-create a missing project under another identity.
+- For a ZIP, append `--from project.zip` after --check or --publish. A Google Drive file link also works with `GOOGLE_DRIVE_ACCESS_TOKEN` supplied privately on the runner. Use one source ZIP up to 64 MiB with tilt.json, src/, preview/ and optional packs/ and gallery media. Never use a Drive sharing link as a live cabinet URL. Publish a fresh version after edits.
+- REST clients POST JSON to `https://tilt-arcade.com/api/publish` with a Bearer grant. The only field is `action`. Use `prepare_submission` for repo and claim, `submit_game` after release, and `game_status` for pending and active versions. The separate streamable HTTP endpoint `https://tilt-arcade.com/api/mcp/publish` offers those three tools with no arguments. The Tilt Motion MCP is unrelated. Check the active version before reporting approval. When the service is unavailable, use Studio claims and review. Never use internal account or admin endpoints to bypass review.
 
 ### Your first game
 
@@ -6,7 +26,18 @@
 2. Choose **Copy AI Game Builder Prompt**. Paste it into an AI coding tool. If you are under 13, have a parent or teacher use the tool and handle all accounts and publishing. Leave out personal details.
 3. Play before sharing. Can you start, score and play again? If something breaks, tell the builder what you pressed, what happened and what you wanted instead.
 
-### Adult helper · Get a play link
+### Adult helper · Protected publishing (default for new web games)
+
+1. Work locally with a copy of the starter. Do not upload your source to a public template. Studio also defaults to **Protected**. Review artwork, clips, public metadata and your rights before publication.
+2. Use Node 22+ and the GitHub CLI. An adult signs in with `gh auth login` using their own account. Never paste a token into Studio or a prompt. Download [tilt-publish.mjs](https://tilt-arcade.com/arcade/tilt-publish.mjs) next to tilt.json. A coding assistant with permission can run the helper for you.
+3. Run `node tilt-publish.mjs my-game` in that folder. Choose a new name only for a new game. Confirm to create private **my-game-source** and public **my-game** repositories, upload the game and publish a version. Keep the local folder and hidden .tilt-my-game.json receipt. Repeat the command for updates. The helper checks ownership, privacy and repository IDs and bumps the patch number. Do not rename or transfer the repositories. Remote game edits require reconciliation.
+4. Test the printed play link. Use the public repository for claims and review. Put .tilt-claim there when requested. Each release goes through the existing checks. No source repository access is required by reviewers.
+
+Protected v1 supports schema 3 index.html games with inline CSS and bundled classic scripts. Use fetch for packaged data and window.tiltAsset(path) for dynamic media URLs. Start when the script runs. Use tilt.capabilities if init has already fired. The helper bundles local relative JavaScript module imports when esbuild is installed beside the trusted publisher. Prebundle npm imports, workers and CSS URLs yourself. Separate packs are encrypted individually under packs/NAME/payload.bin. Use fetch for pack files and await window.tiltAssetAsync(path) for deferred media. Keep each sealed archive under 50 MiB. The legacy machine.json path remains separate. Ask before switching to Open, including when a protected build fails.
+
+The public tilt.json includes protection with mode aes-gcm-v1, decimal string repoId and 64 lowercase hex nonce. The usual 50 MiB game.zip contains index.html, open.js and payload.bin. The payload is a fresh 12-byte IV, AES-256-GCM ciphertext of the packed game and a 16-byte tag. Keep the key out of both repositories. Gallery media, preview.zip, labels, listing and release metadata stay public. The host requests the release key online for the pinned manifest and transfers it to the matching isolated player. A running game is inspectable. Never put credentials in game files. The scanner validates the public manifest, repository identity, sizes and preview. Play-test decrypted content before approval.
+
+### Open source only · Get a play link
 
 Review the game and files first. Only publish things you can share publicly. If your builder can publish with your permission, have it use your own copy of the starter. Otherwise ask for a ready-to-upload ZIP and follow these steps.
 
@@ -14,6 +45,16 @@ Review the game and files first. Only publish things you can share publicly. If 
 2. Unzip the project. In your copy choose **Add file → Upload files**. Drag in src, preview, tilt.json and any extra game assets together. Keep the starter tools and workflow. Choose **Commit changes** on main.
 3. In **Actions**, wait for a green check on the latest **Release to Tilt Arcade**. If it turns red, give the builder the error message without passwords or keys. Ask for corrected files and repeat step 2.
 4. Paste your GitHub project link into [Creator Studio](https://tilt-arcade.com/?studio=github) under **Check your game**. Choose **Check release**. Open **Instant play** and make sure you see your game. Try the console buttons too. Share the play link when ready. A cabinet in the arcade needs a separate submission and review.
+
+### Age suitability, advertising and tracking
+
+Use the same U.S. content age in Studio and in the optional schema 3 `rating` field. Choose `everyone` (all ages), `everyone10` (10+), `teen` (13+), `mature` (17+) or `adult18` (18+). These creator estimates follow the [ESRB age bands](https://www.esrb.org/ratings-guide/). They carry no ESRB or government certification.
+
+Tilt reviews each release separately. The higher age declaration sets the minimum. For browsing, Tilt estimates kindergarten at 5, grade 5 at 10, grade 8 at 13 and grade 12 at 17. Adults-only games stay out of every school grade. Reviewers can raise placement for reading or controls. A grade recommendation does not verify a player's age or restrict direct play.
+
+ Check the youngest intended player's reading and control skills, frightening scenes, violence, language, substances, gambling, purchases and contact with other players. Studio flags potential issues at 10+, 13+ and 17+ for human review. These are screening suggestions, not official ratings. Check art, audio, previews and live play manually.
+
+Only the Tilt Arcade host may serve ads or collect tracking telemetry. Keep `network` empty. Remove embedded ads, sponsorships, affiliate links, tracking pixels, fingerprinting, analytics SDKs and direct telemetry calls, even ones claiming to represent Tilt. Use the built-in arcade bridge for scores and game events. Run **Scan files without playing** or **Run console test** in Studio. Resolve failures and review warnings and uninspected files before submitting. Studio checks the pinned archives locally with a 48 MiB download budget. Protected games require normal playback access. The registry separately rejects external host declarations.
 
 ### Build and verify
 

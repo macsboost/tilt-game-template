@@ -1,7 +1,7 @@
 // tilt.json, schema 3. One decoder for the packer, the registry scanner and
 // the arcade. Never spread untrusted input: every field is copied by name.
 // Version of the published schema-3 cartridge standard, not a game release.
-export const CARTRIDGE_STANDARD_VERSION = '3.4.0'
+export const CARTRIDGE_STANDARD_VERSION = '3.6.0'
 export const MAX = {
   preview: 3 * 1024 * 1024,
   game: 50 * 1024 * 1024,
@@ -64,7 +64,7 @@ export const LAYOUTS = ['stick', 'rotary', 'twin', 'trackball', 'spinner', 'whee
 // Parts a creator may place on a custom deck.
 export const PARTS = ['stick', 'rotary', 'trackball', 'spinner', 'wheel', 'yoke', 'gun', 'button']
 // Who a game is suitable for. Shown on its card, and used to filter the hall.
-export const RATINGS = ['everyone', 'teen', 'mature']
+export const RATINGS = ['everyone', 'teen', 'mature', 'everyone10', 'adult18']
 // What a game may sell for Tilt Tokens. Reserved: the arcade checks the list and sells nothing yet.
 export const ITEM_KINDS = ['cosmetic', 'content', 'consumable']
 export const STORE = { items: 200, price: 100000, count: 1000 }
@@ -94,7 +94,7 @@ function archive(v, path, max, extra = [], ext = 'zip') {
 export function parseManifest(input, legacyCatalog = false) {
   const raw = record(input, 'tilt.json', ['schemaVersion', 'engine', 'version', 'name', 'genre', 'difficulty',
     'description', 'instructions', 'primary', 'secondary', 'discoverable', 'derivedFrom', 'cabinet', 'controls',
-    'vr', 'display', 'network', 'preview', 'game', 'attract', 'motion', 'hands', 'mouse', 'rating', 'tokens', 'store', 'packs', 'multiplayer', 'saveState', 'gallery'])
+    'vr', 'display', 'network', 'preview', 'game', 'attract', 'motion', 'hands', 'mouse', 'rating', 'tokens', 'store', 'packs', 'multiplayer', 'saveState', 'gallery','protection'])
   check(raw.schemaVersion === 3 && raw.engine === 'tilt-v3', 'Use schemaVersion 3 and engine tilt-v3.')
   check(typeof raw.version === 'string' && /^(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})\.(?:0|[1-9]\d{0,5})$/.test(raw.version), 'version must look like 1.0.0.')
   check(['Easy', 'Medium', 'Advanced', 'Expert'].includes(raw.difficulty), 'difficulty must be Easy, Medium, Advanced or Expert.')
@@ -278,6 +278,13 @@ export function parseManifest(input, legacyCatalog = false) {
     cabinet, controls: { layout: ctl.layout, buttons: buttons.map((b, i) => label(b, 8, 'controls.buttons[' + i + ']')), ...(items ? { items } : {}), ...(controlModel ? { model: controlModel } : {}), ...(guns ? { guns } : {}) },
     vr: raw.vr ?? 'cabinet', display: raw.display ?? 'fullscreen', network: [...new Set(network)],
     preview, game: { ...game, entry },
+  }
+  if(raw.protection!==undefined){
+    const p=record(raw.protection,'protection',['mode','repoId','nonce'])
+    check(p.mode==='aes-gcm-v1'&&typeof p.repoId==='string'&&/^[1-9][0-9]{0,19}$/.test(p.repoId)
+      &&typeof p.nonce==='string'&&/^[a-f0-9]{64}$/.test(p.nonce),'Invalid protected cartridge binding.')
+    check(entry==='index.html'&&game.file==='game.zip','Protected games must include index.html inside game.zip.')
+    out.protection={mode:p.mode,repoId:p.repoId,nonce:p.nonce}
   }
   if (raw.instructions !== undefined) out.instructions = label(raw.instructions, 400, 'instructions')
   if (raw.derivedFrom !== undefined) out.derivedFrom = raw.derivedFrom

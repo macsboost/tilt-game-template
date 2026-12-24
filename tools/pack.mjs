@@ -56,6 +56,7 @@ const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 export function pack(project, { checkOnly = false, labels = false } = {}) {
   const path = join(project, 'tilt.json')
   const source = JSON.parse(readFileSync(path, 'utf8'))
+  if(source.network?.length) throw Error('Leave network empty. Only the Tilt host may provide ads or telemetry.')
   if(labels)checkLabel(readFileSync(join(project,'preview','cover.webp')),readFileSync(join(project,'thumb.webp')))
   const names = { preview: source.preview?.file ?? 'preview.zip', game: source.game?.file ?? 'game.zip' }
   const built = {}
